@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VXPT · Video Projection Calculator</title>
+<style>
+  :root {
+    --bg: #0f1216; --panel: #171b21; --line: #2a3039; --text: #e6e9ee; --muted: #8d96a3;
+    --accent: #f5b301; --ok: #3ccf8e; --warn: #ff6b5b;
+    --p1: #3d8bfd; --p2: #f06595; --p3: #3ccf8e; --p4: #f5b301; --p5: #b197fc; --p6: #22b8cf;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
+  header { display: flex; align-items: baseline; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 18px; letter-spacing: .08em; }
+  header h1 span { color: var(--accent); }
+  header p { margin: 0; color: var(--muted); }
+  header .actions { margin-left: auto; display: flex; gap: 8px; }
+  button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; }
+  button:hover, button:focus-visible { border-color: var(--accent); outline: none; }
+  main { display: grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 54px); }
+  aside { border-right: 1px solid var(--line); padding: 12px 16px; overflow-y: auto; }
+  fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 12px; padding: 8px 12px 10px; }
+  legend { color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; padding: 0 4px; }
+  label { display: grid; grid-template-columns: 1fr 96px; align-items: center; gap: 8px; margin: 6px 0; color: var(--muted); }
+  input, select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 5px 7px; font: inherit; text-align: right; }
+  input[type=checkbox] { width: auto; justify-self: end; }
+  input:focus, select:focus { border-color: var(--accent); outline: none; }
+  .hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+  section.out { padding: 16px 20px; overflow-y: auto; }
+  .warnings { margin: 0 0 12px; padding: 0; list-style: none; }
+  .warnings li { background: #3a1d1a; border: 1px solid var(--warn); color: #ffd2cc; border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .card .k { color: var(--muted); font-size: 12px; }
+  .card .v { font-size: 20px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .card .s { color: var(--muted); font-size: 12px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .card.hero { border-color: var(--accent); }
+  .card.hero .v { color: var(--accent); }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 18px 0 8px; }
+  .views { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+  .view { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  .view svg { width: 100%; height: auto; display: block; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 18px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .views { grid-template-columns: 1fr; } }
+  @media print {
+    :root { --bg: #fff; --panel: #fff; --line: #bbb; --text: #000; --muted: #444; --accent: #000; }
+    aside, header .actions { display: none; }
+    main { display: block; }
+    .card, .view { break-inside: avoid; }
+    #print-inputs { display: block !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>VX<span>PT</span></h1>
+  <p>Video projection calculator</p>
+  <div class="actions">
+    <button id="copy" type="button">Copy handoff</button>
+    <button id="print" type="button">Print / PDF</button>
+    <button id="reset" type="button">Reset</button>
+  </div>
+</header>
+<main>
+  <aside>
+    <form id="form" autocomplete="off">
+      <fieldset><legend>Screen</legend>
+        <label>Width (m)<input name="screenW" type="number" step="0.01" min="0.01"></label>
+        <label>Height (m)<input name="screenH" type="number" step="0.01" min="0.01"></label>
+        <label>Screen gain<input name="gain" type="number" step="0.1" min="0.1"></label>
+      </fieldset>
+      <fieldset><legend>Projector</legend>
+        <label>Native width (px)<input name="rx" type="number" step="1" min="1"></label>
+        <label>Native height (px)<input name="ry" type="number" step="1" min="1"></label>
+        <label>Brightness (lm)<input name="lumens" type="number" step="100" min="1"></label>
+        <label>Derating k<input name="derate" type="number" step="0.05" min="0.05" max="1"></label>
+        <label>Throw ratio min<input name="trMin" type="number" step="0.01" min="0.01"></label>
+        <label>Throw ratio max<input name="trMax" type="number" step="0.01" min="0.01"></label>
+        <label>Portrait (rotated)<input name="portrait" type="checkbox"></label>
+      </fieldset>
+      <fieldset><legend>Array and blend</legend>
+        <label>Columns<input name="cols" type="number" step="1" min="1"></label>
+        <label>Rows<input name="rows" type="number" step="1" min="1"></label>
+        <label>Overlap X (px)<input name="overlapX" type="number" step="1" min="0"></label>
+        <label>Overlap Y (px)<input name="overlapY" type="number" step="1" min="0"></label>
+      </fieldset>
+      <fieldset><legend>Zoom and throw</legend>
+        <label>Image width override (m)<input name="imageW" type="number" step="0.01" min="0" placeholder="auto"></label>
+        <p class="hint">Leave empty to zoom just enough to cover the screen. Larger values zoom out further and crop more.</p>
+        <label>Throw distance (m)<input name="throwD" type="number" step="0.01" min="0" placeholder="optional"></label>
+      </fieldset>
+    </form>
+  </aside>
+  <section class="out">
+    <ul class="warnings" id="warnings"></ul>
+    <div id="print-inputs" style="display:none"></div>
+    <div class="cards" id="cards"></div>
+    <h2>Front view</h2>
+    <div class="views">
+      <div class="view" id="front"></div>
+      <div class="view" id="top"></div>
+    </div>
+    <h2>Content handoff</h2>
+    <div class="view"><table id="slices"></table></div>
+    <footer>Formulas: VXPT Projection Formula Reference. Square pixels, flat screen, no keystone. Brightness is on-axis for a matte (Lambertian) screen times gain.</footer>
+  </section>
+</main>
+
+<script id="engine">
+// Pure calculation core. No DOM access, so tests can run it in Node.
+var VXPT = (function () {
+  var M2_TO_FT2 = 10.7639, FT = 0.3048, NITS_PER_FTL = 3.426;
+
+  function validate(i) {
+    var e = [];
+    ['screenW', 'screenH', 'gain', 'rx', 'ry', 'lumens', 'derate', 'trMin', 'trMax'].forEach(function (k) {
+      if (!(i[k] > 0)) e.push(k + ' must be greater than 0');
+    });
+    if (!(i.cols >= 1 && Number.isInteger(i.cols))) e.push('Columns must be a whole number of at least 1');
+    if (!(i.rows >= 1 && Number.isInteger(i.rows))) e.push('Rows must be a whole number of at least 1');
+    if (i.trMin > i.trMax) e.push('Throw ratio min is larger than max');
+    return e;
+  }
+
+  // Lay out one axis: n rasters of r px with o px overlap, over a screen of s meters, at density rho.
+  function axis(n, r, o, s, rho) {
+    var total = n * r - (n - 1) * o;              // raster px across the array
+    var canvas = Math.min(total, Math.round(rho * s));
+    var offset = Math.floor((total - canvas) / 2); // raster px spilling past the near edge
+    var tiles = [];
+    for (var j = 0; j < n; j++) {
+      var start = j * (r - o) - offset;            // canvas px where this raster begins
+      var a = Math.max(0, start), b = Math.min(canvas - 1, start + r - 1);
+      tiles.push({ canvasFrom: a, canvasTo: b, rasterFrom: a - start, rasterTo: b - start, used: Math.max(0, b - a + 1) });
+    }
+    return { total: total, canvas: canvas, offset: offset, tiles: tiles };
+  }
+
+  function compute(i) {
+    var errors = validate(i);
+    var ox = i.overlapX || 0, oy = i.overlapY || 0;
+    var rx = i.portrait ? i.ry : i.rx, ry = i.portrait ? i.rx : i.ry; // raster as it lands on screen
+    if (ox >= rx) errors.push('Overlap X must be smaller than the raster width on screen (' + rx + ' px)');
+    if (oy >= ry) errors.push('Overlap Y must be smaller than the raster height on screen (' + ry + ' px)');
+    if (errors.length) return { errors: errors, warnings: [] };
+
+    var ar = rx / ry, fx = ox / rx, fy = oy / ry, n = i.cols, m = i.rows;
+    // Smallest image that covers the screen in both axes; the other axis spills (crops).
+    var needW = i.screenW / (n - (n - 1) * fx);
+    var needH = i.screenH / (m - (m - 1) * fy);
+    var autoW = Math.max(needW, needH * ar);
+    var wp = i.imageW > 0 ? i.imageW : autoW, hp = wp / ar;
+    var rho = rx / wp;
+    var warnings = [];
+    if (wp < autoW - 1e-9) warnings.push('Image width ' + wp.toFixed(2) + ' m is too small: the array does not cover the screen (needs ' + autoW.toFixed(2) + ' m).');
+
+    var X = axis(n, rx, ox, i.screenW, rho), Y = axis(m, ry, oy, i.screenH, rho);
+    var coverW = wp * (n - (n - 1) * fx), coverH = hp * (m - (m - 1) * fy);
+
+    // Throw ratio refers to the projector's native width, which is vertical on screen when rotated.
+    var nativeW = i.portrait ? hp : wp;
+    var dMin = i.trMin * nativeW, dMax = i.trMax * nativeW, trNeeded = null;
+    if (i.throwD > 0) {
+      trNeeded = i.throwD / nativeW;
+      if (trNeeded < i.trMin - 1e-9 || trNeeded > i.trMax + 1e-9)
+        warnings.push('At ' + i.throwD + ' m the lens would need TR ' + trNeeded.toFixed(2) + ', outside ' + i.trMin + '–' + i.trMax + '. Place projectors between ' + dMin.toFixed(2) + ' and ' + dMax.toFixed(2) + ' m.');
+    }
+
+    var areaM2 = wp * hp, areaFt2 = areaM2 * M2_TO_FT2;
+    var lux = i.lumens * i.derate / areaM2;
+    var ftl = i.lumens * i.derate * i.gain / areaFt2;
+    var pitch = 1000 / rho;
+
+    // Full-raster alternative: columns needed if each projector filled the screen height with no crop.
+    var fillW = (i.screenH / (m - (m - 1) * fy)) * ar;
+    var colsNoCrop = Math.max(1, Math.ceil((i.screenW / fillW - fx) / (1 - fx) - 1e-9));
+
+    return {
+      errors: [], warnings: warnings,
+      raster: { rx: rx, ry: ry },
+      image: { w: wp, h: hp, autoW: autoW },
+      density: { pxPerM: rho, pxPerFt: rho * FT, pitchMm: pitch, blendDistM: pitch / 1000 / Math.tan(Math.PI / 180 / 60) },
+      canvas: { w: X.canvas, h: Y.canvas, aspect: X.canvas / Y.canvas },
+      overlapM: { x: fx * wp, y: fy * hp },
+      x: X, y: Y,
+      cover: { w: coverW, h: coverH },
+      spill: 1 - (i.screenW * i.screenH) / (coverW * coverH),
+      throw: { min: dMin, max: dMax, trNeeded: trNeeded },
+      brightness: { lux: lux, ftl: ftl, nits: ftl * NITS_PER_FTL },
+      colsNoCrop: colsNoCrop
+    };
+  }
+
+  return { compute: compute, FT: FT };
+})();
+if (typeof module !== 'undefined') module.exports = VXPT;
+</script>
+
+<script>
+(function () {
+  var DEFAULTS = { screenW: 20, screenH: 4, gain: 1, rx: 1920, ry: 1200, lumens: 20000, derate: 0.8, trMin: 1.2, trMax: 1.8,
+    portrait: false, cols: 3, rows: 1, overlapX: 288, overlapY: 0, imageW: '', throwD: 10 };
+  var KEY = 'vxpt.inputs.v1';
+  var COLORS = ['--p1', '--p2', '--p3', '--p4', '--p5', '--p6'].map(function (v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); });
+  var form = document.getElementById('form');
+  var last = null;
+
+  function load() {
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+    var v = Object.assign({}, DEFAULTS, saved);
+    Object.keys(v).forEach(function (k) {
+      var el = form.elements[k]; if (!el) return;
+      if (el.type === 'checkbox') el.checked = !!v[k]; else el.value = v[k];
+    });
+  }
+  function read() {
+    var i = {};
+    Object.keys(DEFAULTS).forEach(function (k) {
+      var el = form.elements[k];
+      i[k] = el.type === 'checkbox' ? el.checked : (el.value === '' ? '' : Number(el.value));
+    });
+    return i;
+  }
+  var f = function (x, d) { return Number(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+  var ft = function (m) { return f(m / VXPT.FT, 1) + ' ft'; };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  function card(k, v, s, hero) { return '<div class="card' + (hero ? ' hero' : '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="s">' + (s || '') + '</div></div>'; }
+
+  function render() {
+    var i = read();
+    try { localStorage.setItem(KEY, JSON.stringify(i)); } catch (e) {}
+    var r = VXPT.compute(i); last = { i: i, r: r };
+    document.getElementById('warnings').innerHTML = r.errors.concat(r.warnings).map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('');
+    if (r.errors.length) { ['cards', 'front', 'top', 'slices'].forEach(function (id) { document.getElementById(id).innerHTML = ''; }); return; }
+
+    var tr = r.throw.trNeeded ? 'TR ' + f(r.throw.trNeeded, 2) + ' at ' + f(i.throwD, 2) + ' m' : 'set a distance to get TR';
+    document.getElementById('cards').innerHTML =
+      card('Content canvas', f(r.canvas.w, 0) + ' × ' + f(r.canvas.h, 0), 'px · aspect ' + f(r.canvas.aspect, 3) + ':1', true) +
+      card('Pixel density', f(r.density.pxPerM, 1) + ' px/m', f(r.density.pxPerFt, 1) + ' px/ft', true) +
+      card('Pixel pitch', f(r.density.pitchMm, 2) + ' mm', 'pixels blend beyond ' + f(r.density.blendDistM, 1) + ' m') +
+      card('Image per projector', f(r.image.w, 2) + ' × ' + f(r.image.h, 2) + ' m', ft(r.image.w) + ' × ' + ft(r.image.h)) +
+      card('Throw distance', f(r.throw.min, 2) + '–' + f(r.throw.max, 2) + ' m', tr) +
+      card('Brightness', f(r.brightness.ftl, 1) + ' ft-L', f(r.brightness.nits, 0) + ' nits · ' + f(r.brightness.lux, 0) + ' lux') +
+      card('Blend overlap', f(r.overlapM.x, 2) + ' m', i.overlapX + ' px' + (i.rows > 1 ? ' · Y ' + f(r.overlapM.y, 2) + ' m' : '')) +
+      card('Light spilled off screen', f(r.spill * 100, 1) + '%', 'cropped raster') +
+      card('Full-raster alternative', r.colsNoCrop + ' columns', 'to fill the height with no crop');
+
+    drawFront(i, r); drawTop(i, r); slices(i, r);
+    document.getElementById('print-inputs').innerHTML = '<p>Screen ' + i.screenW + ' × ' + i.screenH + ' m, gain ' + i.gain + ' · Projector ' + i.rx + ' × ' + i.ry + (i.portrait ? ' (portrait)' : '') + ', ' + i.lumens + ' lm, k ' + i.derate + ', TR ' + i.trMin + '–' + i.trMax + ' · ' + i.cols + ' × ' + i.rows + ' array, overlap ' + i.overlapX + '/' + i.overlapY + ' px</p>';
+  }
+
+  function drawFront(i, r) {
+    // Draw in meters, origin at screen top-left; the array is centered on the screen.
+    var pad = 0.04 * Math.max(r.cover.w, i.screenW);
+    var x0 = Math.min(0, (i.screenW - r.cover.w) / 2) - pad, y0 = Math.min(0, (i.screenH - r.cover.h) / 2) - pad;
+    var vw = Math.max(i.screenW, r.cover.w) + 2 * pad, vh = Math.max(i.screenH, r.cover.h) + 2 * pad;
+    var sx = (i.screenW - r.cover.w) / 2, sy = (i.screenH - r.cover.h) / 2, k = 0, s = '', fs = Math.min(vh * 0.06, vw * 0.03);
+    var stepX = r.image.w - r.overlapM.x, stepY = r.image.h - r.overlapM.y;
+    for (var row = 0; row < i.rows; row++) for (var col = 0; col < i.cols; col++, k++) {
+      var c = COLORS[k % COLORS.length];
+      s += '<rect x="' + (sx + col * stepX) + '" y="' + (sy + row * stepY) + '" width="' + r.image.w + '" height="' + r.image.h + '" fill="' + c + '" fill-opacity="0.18" stroke="' + c + '" stroke-width="' + vw / 500 + '"/>';
+      s += '<text x="' + (sx + col * stepX + r.image.w / 2) + '" y="' + (sy + row * stepY + fs * 1.3) + '" fill="' + c + '" font-size="' + fs + '" text-anchor="middle">P' + (k + 1) + '</text>';
+    }
+    s = '<rect x="0" y="0" width="' + i.screenW + '" height="' + i.screenH + '" fill="none" stroke="var(--text)" stroke-width="' + vw / 250 + '"/>' + s;
+    s += '<text x="' + fs * 0.5 + '" y="' + (i.screenH - fs * 0.5) + '" fill="var(--text)" font-size="' + fs + '">Screen ' + f(i.screenW, 2) + ' × ' + f(i.screenH, 2) + ' m</text>';
+    document.getElementById('front').innerHTML = '<svg viewBox="' + x0 + ' ' + y0 + ' ' + vw + ' ' + vh + '" role="img" aria-label="Front view of projector images over the screen">' + s + '</svg>';
+  }
+
+  function drawTop(i, r) {
+    // Plan view of one row: screen line at the top, projectors at the throw distance below.
+    var d = i.throwD > 0 ? i.throwD : (r.throw.min + r.throw.max) / 2;
+    var w = Math.max(i.screenW, r.cover.w), pad = 0.08 * w, vw = w + 2 * pad, vh = d + 2 * pad;
+    var left = (w - i.screenW) / 2, startX = (w - r.cover.w) / 2, step = r.image.w - r.overlapM.x, s = '';
+    s += '<line x1="' + left + '" y1="0" x2="' + (left + i.screenW) + '" y2="0" stroke="var(--text)" stroke-width="' + vw / 150 + '"/>';
+    for (var col = 0; col < i.cols; col++) {
+      var c = COLORS[col % COLORS.length], a = startX + col * step, b = a + r.image.w, px = (a + b) / 2;
+      s += '<polygon points="' + px + ',' + d + ' ' + a + ',0 ' + b + ',0" fill="' + c + '" fill-opacity="0.12" stroke="' + c + '" stroke-width="' + vw / 400 + '"/>';
+      s += '<rect x="' + (px - w * 0.015) + '" y="' + d + '" width="' + w * 0.03 + '" height="' + w * 0.02 + '" fill="' + c + '"/>';
+    }
+    s += '<text x="' + w / 2 + '" y="' + (d + pad * 0.9) + '" fill="var(--muted)" font-size="' + vw * 0.045 + '" text-anchor="middle">Top view · ' + f(d, 2) + ' m throw</text>';
+    document.getElementById('top').innerHTML = '<svg viewBox="' + (-pad) + ' ' + (-pad) + ' ' + vw + ' ' + vh + '" role="img" aria-label="Top view of projector positions and throw">' + s + '</svg>';
+  }
+
+  function slices(i, r) {
+    var rows = '', k = 0;
+    for (var row = 0; row < i.rows; row++) for (var col = 0; col < i.cols; col++, k++) {
+      var tx = r.x.tiles[col], ty = r.y.tiles[row];
+      rows += '<tr><td><span class="swatch" style="background:' + COLORS[k % COLORS.length] + '"></span>P' + (k + 1) + ' (row ' + (row + 1) + ', col ' + (col + 1) + ')</td>' +
+        '<td>' + tx.canvasFrom + '–' + tx.canvasTo + '</td><td>' + ty.canvasFrom + '–' + ty.canvasTo + '</td>' +
+        '<td>' + tx.rasterFrom + '–' + tx.rasterTo + '</td><td>' + ty.rasterFrom + '–' + ty.rasterTo + '</td>' +
+        '<td>' + tx.used + ' × ' + ty.used + '</td></tr>';
+    }
+    document.getElementById('slices').innerHTML = '<thead><tr><th>Projector</th><th>Canvas X (px)</th><th>Canvas Y (px)</th><th>Raster cols used</th><th>Raster rows used</th><th>Active px</th></tr></thead><tbody>' + rows + '</tbody>';
+  }
+
+  function handoffText() {
+    var i = last.i, r = last.r;
+    if (r.errors.length) return r.errors.join('\n');
+    var t = ['VXPT content handoff',
+      'Canvas: ' + r.canvas.w + ' x ' + r.canvas.h + ' px (aspect ' + f(r.canvas.aspect, 3) + ':1)',
+      'Physical: ' + i.screenW + ' x ' + i.screenH + ' m (' + ft(i.screenW) + ' x ' + ft(i.screenH) + ')',
+      'Density: ' + f(r.density.pxPerM, 1) + ' px/m (' + f(r.density.pxPerFt, 1) + ' px/ft), pitch ' + f(r.density.pitchMm, 2) + ' mm',
+      'Blend: ' + i.overlapX + ' px X / ' + i.overlapY + ' px Y per seam', ''], k = 0;
+    for (var row = 0; row < i.rows; row++) for (var col = 0; col < i.cols; col++, k++) {
+      var tx = r.x.tiles[col], ty = r.y.tiles[row];
+      t.push('P' + (k + 1) + ': canvas x ' + tx.canvasFrom + '-' + tx.canvasTo + ', y ' + ty.canvasFrom + '-' + ty.canvasTo + ' | raster cols ' + tx.rasterFrom + '-' + tx.rasterTo + ', rows ' + ty.rasterFrom + '-' + ty.rasterTo);
+    }
+    return t.join('\n');
+  }
+
+  form.addEventListener('input', render);
+  document.getElementById('print').onclick = function () { window.print(); };
+  document.getElementById('reset').onclick = function () { localStorage.removeItem(KEY); load(); render(); };
+  document.getElementById('copy').onclick = function (e) {
+    var b = e.target;
+    navigator.clipboard.writeText(handoffText()).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy handoff'; }, 1500); });
+  };
+  load(); render();
+})();
+</script>
+</body>
+</html>
