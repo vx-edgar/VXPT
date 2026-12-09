@@ -157,6 +157,24 @@
     #print-inputs { display: block !important; }
   }
   #pj-res, #pj-asp { font-size: 12px; }
+  .phead { display: none; }
+  @media print {
+    .tb { display: none !important; }
+    .phead { display: block; margin: 0 0 14px; }
+    .phead .ph-kicker { font: 600 9px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+    .phead .ph-title { font: 700 24px system-ui, sans-serif; margin: 2px 0 8px; color: #000; }
+    .phead .ph-meta { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 2px solid #000; border-bottom: 1px solid var(--line); }
+    .phead .ph-meta div { padding: 5px 10px 6px; border-left: 1px solid var(--line); }
+    .phead .ph-meta div:first-child { border-left: 0; padding-left: 0; }
+    .phead .ph-meta span { display: block; font: 600 9px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .phead .ph-meta b { font: 500 12px var(--mono); color: #000; }
+    .cards.hero-row, .cards.small-row, .views, .view { border-radius: 0; border-left: 0; border-right: 0; background: none; }
+    .cards.hero-row { border-top: 2px solid #000; }
+    .cards.hero-row .card, .cards.small-row .card { padding-left: 10px; } .cards.hero-row .card:first-child, .cards.small-row .card:first-child { padding-left: 0; }
+    .cards.hero-row .card .v { color: #000; }
+    h2 { break-after: avoid; } .report { break-inside: avoid; }
+    #print-inputs { margin: 8px 0 0; font: 11px var(--mono); color: #333; }
+  }
 </style>
 </head>
 <body>
@@ -226,9 +244,10 @@
     </form>
   </aside>
   <section class="out">
+    <div id="print-head" class="phead"></div>
     <ul class="warnings" id="warnings"></ul>
-    <div id="print-inputs" style="display:none"></div>
     <div class="cards hero-row" id="cards"></div><div class="cards small-row" id="cards2"></div>
+    <div id="print-inputs" style="display:none"></div>
     <h2>Front view</h2>
     <div class="views">
       <div class="view" id="front"></div>
@@ -1177,7 +1196,11 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   try { tb = JSON.parse(localStorage.getItem(TK)) || {}; } catch (e) {}
   if (!tb.date) tb.date = new Date().toISOString().slice(0, 10);
   var head = document.getElementById('titleblock');
-  function mirror() { var n = document.getElementById('tb-project').value.trim(); document.getElementById('tb-name').textContent = n || 'Untitled'; document.getElementById('hdr-title').textContent = n; }
+  function phead() {
+    var v = function (k) { return String(tb[k] || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    document.getElementById('print-head').innerHTML = '<div class="ph-kicker">VXPT · Projection report</div><div class="ph-title">' + (v('project') || 'Untitled project') + '</div><div class="ph-meta"><div><span>Client</span><b>' + (v('client') || '—') + '</b></div><div><span>Location</span><b>' + (v('location') || '—') + '</b></div><div><span>Drawn by</span><b>' + (v('by') || '—') + '</b></div><div><span>Rev</span><b>' + (v('rev') || '—') + '</b></div><div><span>Date</span><b>' + v('date') + '</b></div></div>';
+  }
+  function mirror() { phead(); var n = document.getElementById('tb-project').value.trim(); document.getElementById('tb-name').textContent = n || 'Untitled'; document.getElementById('hdr-title').textContent = n; }
   F.forEach(function (k) {
     var el = document.getElementById('tb-' + k); el.value = tb[k] || '';
     el.addEventListener('input', function () { tb[k] = el.value; try { localStorage.setItem(TK, JSON.stringify(tb)); } catch (e) {} mirror(); });
