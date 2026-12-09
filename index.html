@@ -95,7 +95,10 @@
         <label>Columns<input name="cols" type="number" step="1" min="1"></label>
         <label>Rows<input name="rows" type="number" step="1" min="1"></label>
         <label>Overlap X (px)<input name="overlapX" type="number" step="1" min="0"></label>
+        <label>Overlap X (%)<input name="overlapXPct" type="number" step="0.1" min="0" max="99"></label>
         <label>Overlap Y (px)<input name="overlapY" type="number" step="1" min="0"></label>
+        <label>Overlap Y (%)<input name="overlapYPct" type="number" step="0.1" min="0" max="99"></label>
+        <p class="hint">Percent is of the projector raster on that axis. Type either one and the other follows.</p>
       </fieldset>
       <fieldset><legend>Zoom and throw</legend>
         <label>Image width override (m)<input name="imageW" type="number" step="0.01" min="0" placeholder="auto"></label>
@@ -420,9 +423,23 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     return t.join('\n');
   }
 
-  form.addEventListener('input', render);
+  // Overlap % is of the projector raster as it lands on screen; px stays the source of truth.
+  function rasterOnScreen() {
+    var e = form.elements, rx = Number(e.rx.value), ry = Number(e.ry.value);
+    return e.portrait.checked ? { x: ry, y: rx } : { x: rx, y: ry };
+  }
+  function syncOverlap(src) {
+    var e = form.elements, d = rasterOnScreen();
+    [['overlapX', 'overlapXPct', d.x], ['overlapY', 'overlapYPct', d.y]].forEach(function (a) {
+      var px = e[a[0]], pct = e[a[1]], dim = a[2];
+      if (!(dim > 0)) return;
+      if (src === pct) { if (pct.value !== '') px.value = Math.round(Number(pct.value) / 100 * dim); }
+      if (src !== pct || pct.value === '') pct.value = px.value === '' ? '' : Number((Number(px.value) / dim * 100).toFixed(2));
+    });
+  }
+  form.addEventListener('input', function (ev) { syncOverlap(ev.target); render(); });
   document.getElementById('print').onclick = function () { window.print(); };
-  document.getElementById('reset').onclick = function () { localStorage.removeItem(KEY); load(); render(); };
+  document.getElementById('reset').onclick = function () { localStorage.removeItem(KEY); load(); syncOverlap(); render(); };
   document.getElementById('copy').onclick = function (e) {
     var b = e.target;
     navigator.clipboard.writeText(handoffText()).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy handoff'; }, 1500); });
@@ -437,7 +454,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     a.download = name.replace(/[^\w.-]+/g, '_') + '_resolume_advanced_output.xml';
     a.click(); URL.revokeObjectURL(a.href);
   };
-  load(); render();
+  load(); syncOverlap(); render();
 })();
 </script>
 </body>
