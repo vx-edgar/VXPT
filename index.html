@@ -492,14 +492,14 @@ var VXPT = (function () {
     regions.forEach(function (g) {
       x.push('      <region id="' + g.id + '" xResolution="' + g.w + '" yResolution="' + g.h + '" x="' + f6(g.tx.canvasFrom / W) + '" y="' + f6(g.ty.canvasFrom / H) + '" xsize="' + f6(g.w / W) + '" ysize="' + f6(g.h / H) + '"/>');
     });
-    x.push('    </buffer>', '  </display>', '  <files>', '  </files>');
+    x.push('    </buffer>', '  </display>', '  <files>');
     regions.forEach(function (g) {
-      x.push('  <fileset region="' + g.id + '">',
-        '    <geometryWarpFile>', '      <path>' + g.warp + '</path>', '      <interpolation>linear</interpolation>', '    </geometryWarpFile>',
-        '    <alphaMap>', '      <path>' + g.alpha + '</path>', '      <bitDepth>16</bitDepth>', '      <componentDepth>1</componentDepth>', '      <gammaEmbedded>2.2</gammaEmbedded>', '    </alphaMap>',
-        '  </fileset>');
+      x.push('    <fileset region="' + g.id + '">',
+        '      <geometryWarpFile>', '        <path>' + g.warp + '</path>', '        <interpolation>linear</interpolation>', '      </geometryWarpFile>',
+        '      <alphaMap>', '        <path>' + g.alpha + '</path>', '        <bitDepth>16</bitDepth>', '        <componentDepth>1</componentDepth>', '        <gammaEmbedded>2.2</gammaEmbedded>', '      </alphaMap>',
+        '    </fileset>');
     });
-    x.push('</MPCDI>', '');
+    x.push('  </files>', '</MPCDI>', '');
     return { xml: x.join('\n'), regions: regions };
   }
 

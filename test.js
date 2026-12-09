@@ -95,3 +95,7 @@ console.log('All VXPT engine checks passed.');
   assert.ok(m.xml.includes('<region id="P2" xResolution="1920" yResolution="1037" x="0.31481481"'));
   const g = m.regions[2]; near((g.tx.canvasFrom + g.w) / rr.canvas.w, 1, 1e-9, 'last region reaches canvas edge');
 }
+{ // fileset must sit inside <files> (WATCHOUT: "missing field `fileset`" otherwise)
+  const m = VXPT.mpcdiXml(job, VXPT.compute(job), 'T', 'd').xml;
+  assert.ok(/<files>\s*<fileset region="P1">/.test(m) && m.indexOf('</files>') > m.lastIndexOf('</fileset>'));
+}
