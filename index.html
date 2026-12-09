@@ -5,95 +5,130 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VXPT · Video Projection Calculator</title>
 <style>
-  :root {
-    --bg: #0f1216; --panel: #171b21; --line: #2a3039; --text: #e6e9ee; --muted: #8d96a3;
-    --accent: #f5b301; --ok: #3ccf8e; --warn: #ff6b5b;
+  :root, html[data-theme=dark] {
+    --bg: #1d1d1d; --side: #232323; --panel: #2a2a2a; --line: #3b3b3b; --text: #dedede; --muted: #8f8f8f; --inp: #191919;
+    --btn: #2f2f2f; --btn-h: #3a3a3a; --pill-on: #f1f1f1; --pill-on-fg: #1a1a1a; --accent: #4d7cff; --accent-fg: #fff;
+    --hl: #f5b301; --hl-fg: #f5b301; --hl-bg: rgba(245,179,1,.13); --ok: #3ccf8e; --warn: #ff6b5b; --warn-bg: #3a1d1a; --warn-fg: #ffd2cc;
+    --gridline: rgba(255,255,255,.045); --shadow: 0 1px 0 rgba(0,0,0,.4), 0 6px 14px rgba(0,0,0,.25);
     --p1: #3d8bfd; --p2: #f06595; --p3: #3ccf8e; --p4: #f5b301; --p5: #b197fc; --p6: #22b8cf;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color-scheme: dark;
   }
+  html[data-theme=light] {
+    --bg: #eef0f3; --side: #fafafb; --panel: #ffffff; --line: #d3d7de; --text: #1d2127; --muted: #6a7280; --inp: #ffffff;
+    --btn: #e6e8ec; --btn-h: #d9dce2; --pill-on: #1d2127; --pill-on-fg: #ffffff; --accent: #2f5fe0; --accent-fg: #fff;
+    --hl: #e0a000; --hl-fg: #8a5a00; --hl-bg: rgba(224,160,0,.16); --ok: #1f9d68; --warn: #d6402e; --warn-bg: #fdecea; --warn-fg: #8a1f12;
+    --gridline: rgba(0,0,0,.055); --shadow: 0 1px 0 rgba(0,0,0,.04), 0 4px 10px rgba(20,30,50,.08);
+    color-scheme: light;
+  }
+  :root { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
-  header { display: flex; align-items: baseline; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
-  header h1 { margin: 0; font-size: 18px; letter-spacing: .08em; }
-  header h1 span { color: var(--accent); }
-  header p { margin: 0; color: var(--muted); }
-  header .actions { margin-left: auto; display: flex; gap: 8px; }
-  button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; }
-  button:hover, button:focus-visible { border-color: var(--accent); outline: none; }
-  main { display: grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 54px); }
-  aside { border-right: 1px solid var(--line); padding: 12px 16px; overflow-y: auto; }
-  details.grp { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 12px; padding: 8px 12px 10px; }
-  details.axis { border-left-width: 4px; }
-  details.axis-x { border-left-color: #3d8bfd; }
-  details.axis-y { border-left-color: #f06595; }
-  .axis-x > summary { color: #3d8bfd !important; }
-  .axis-y > summary { color: #f06595 !important; }
-  details.grp > summary { color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; cursor: pointer; padding: 2px 0; list-style: none; user-select: none; }
-  details.grp > summary::before { content: '\25B8'; display: inline-block; width: 1.2em; transition: transform .1s; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-size: 13px; }
+  header { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; background: var(--side); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0 8px 0 0; font-size: 13px; letter-spacing: .14em; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+  header h1 svg { width: 16px; height: 16px; }
+  header p { display: none; }
+  header .actions { display: flex; gap: 6px; align-items: center; }
+  header .title { margin-left: auto; font-weight: 700; font-size: 12px; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button { background: var(--btn); color: var(--text); border: 1px solid transparent; border-radius: 999px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 12px; line-height: 18px; }
+  button:hover { background: var(--btn-h); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button.primary { background: var(--accent); color: var(--accent-fg); }
+  button.primary:hover { filter: brightness(1.1); }
+  button:disabled { opacity: .4; cursor: default; }
+  button.icon { width: 28px; height: 28px; padding: 0; display: inline-grid; place-items: center; }
+  nav.tabs { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--side); border-bottom: 1px solid var(--line); }
+  nav.tabs button[aria-selected=true] { background: var(--pill-on); color: var(--pill-on-fg); font-weight: 600; }
+  nav.tabs button[aria-selected=false] { background: transparent; color: var(--muted); }
+  nav.tabs button[aria-selected=false]:hover { background: var(--btn); color: var(--text); }
+  nav.tabs .sep { width: 1px; height: 16px; background: var(--line); margin: 0 4px; }
+  main { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 80px); }
+  body.side-off main { grid-template-columns: 1fr; }
+  body.side-off main > aside { display: none; }
+  aside { background: var(--side); border-right: 1px solid var(--line); padding: 4px 12px 80px; overflow-y: auto; max-height: calc(100vh - 80px); }
+  details.grp { border: 0; border-bottom: 1px solid var(--line); margin: 0; padding: 6px 0 8px; }
+  details.axis { border-left: 3px solid; padding-left: 10px; margin-left: -4px; }
+  details.axis-x { border-left-color: var(--p1); }
+  details.axis-y { border-left-color: var(--p2); }
+  details.grp > summary { color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px 0; list-style: none; user-select: none; }
+  details.grp > summary::before { content: '\25B8'; display: inline-block; width: 1.2em; color: var(--muted); transition: transform .1s; }
   details.grp[open] > summary::before { transform: rotate(90deg); }
   details.grp > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  details.grp:not([open]) { padding-bottom: 6px; }
-  label { display: grid; grid-template-columns: 1fr 96px; align-items: center; gap: 8px; margin: 6px 0; color: var(--muted); }
-  input, select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 5px 7px; font: inherit; text-align: right; }
-  input[type=checkbox] { width: auto; justify-self: end; }
+  label { display: grid; grid-template-columns: 1fr 96px; align-items: center; gap: 8px; margin: 5px 0; color: var(--muted); font-size: 12px; }
+  input, select { width: 100%; background: var(--inp); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; font: inherit; font-family: var(--mono); font-size: 12px; text-align: right; }
+  input[type=checkbox] { width: auto; justify-self: end; accent-color: var(--accent); }
   input:focus, select:focus { border-color: var(--accent); outline: none; }
-  .hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
-  section.out { padding: 16px 20px; overflow-y: auto; }
+  .hint { color: var(--muted); font-size: 11px; margin: 4px 0 0; }
+  section.out { padding: 14px 18px 90px; overflow-y: auto; background-image: linear-gradient(var(--gridline) 1px, transparent 1px), linear-gradient(90deg, var(--gridline) 1px, transparent 1px); background-size: 24px 24px; }
   .warnings { margin: 0 0 12px; padding: 0; list-style: none; }
-  .warnings li { background: #3a1d1a; border: 1px solid var(--warn); color: #ffd2cc; border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 16px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
-  .card .k { color: var(--muted); font-size: 12px; }
-  .card .v { font-size: 20px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .card .s { color: var(--muted); font-size: 12px; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .card.hero { border-color: var(--accent); }
-  .card.hero .v { color: var(--accent); }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 18px 0 8px; }
+  .warnings li { background: var(--warn-bg); border: 1px solid var(--warn); color: var(--warn-fg); border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0 0 8px; box-shadow: var(--shadow); text-align: center; overflow: hidden; }
+  .card .k { color: var(--text); font: 700 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 7px 8px 5px; border-bottom: 2px solid var(--p1); background: color-mix(in srgb, var(--panel) 88%, var(--text)); }
+  .card:nth-child(6n+2) .k { border-bottom-color: var(--p2); } .card:nth-child(6n+3) .k { border-bottom-color: var(--p3); }
+  .card:nth-child(6n+4) .k { border-bottom-color: var(--p4); } .card:nth-child(6n+5) .k { border-bottom-color: var(--p5); } .card:nth-child(6n+6) .k { border-bottom-color: var(--p6); }
+  .card .v { font: 600 19px var(--mono); margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .card .s { color: var(--muted); font: 11px var(--mono); margin-top: 3px; font-variant-numeric: tabular-nums; padding: 0 6px; }
+  .card.hero { border-color: var(--hl); }
+  .card.hero .v { color: var(--hl-fg); }
+  h2 { font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 20px 0 8px; }
   .views { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
-  .view { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  .view { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; box-shadow: var(--shadow); }
   .view svg { width: 100%; height: auto; display: block; }
   table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-weight: 500; font-size: 12px; }
-  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
-  .report h3 { margin: 14px 0 6px; font-size: 13px; color: var(--accent); }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 12px; }
+  th { color: var(--muted); font-weight: 500; font-size: 11px; }
+  .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: middle; }
+  .report h3 { margin: 14px 0 6px; font: 700 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
   .report td.num, .report th.num { text-align: right; }
   .report .total td { font-weight: 600; border-top: 2px solid var(--line); }
-  .report tr.hl td { background: rgba(245,179,1,.12); color: var(--accent); font-size: 18px; font-weight: 700; border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent); }
+  .report tr.hl td { background: var(--hl-bg); color: var(--hl-fg); font-size: 17px; font-weight: 700; border-top: 1px solid var(--hl); border-bottom: 1px solid var(--hl); }
   .report .muted { color: var(--muted); }
   [hidden] { display: none !important; }
-  nav.tabs { display: flex; gap: 4px; padding: 0 20px; border-bottom: 1px solid var(--line); }
-  nav.tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 14px; color: var(--muted); }
-  nav.tabs button[aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); }
-  #pt-view { overflow: auto; max-height: calc(100vh - 250px); background: #000; border-radius: 4px; border: 1px solid var(--line); }
-  #pt-wrap canvas { width: 100%; height: auto; display: block; max-width: none; background: #000; border-radius: 4px; image-rendering: auto; }
-  #pt-wrap .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
-  #pt-wrap .bar .info { color: var(--muted); margin-right: auto; font-variant-numeric: tabular-nums; }
-  input[type=color] { padding: 0; height: 28px; }
-  input[type=text] { text-align: left; }
-  footer { color: var(--muted); font-size: 12px; margin-top: 18px; }
+  #pt-view { overflow: auto; max-height: calc(100vh - 270px); background: #000; border-radius: 8px; border: 1px solid var(--line); box-shadow: var(--shadow); }
+  #pt-wrap canvas { width: 100%; height: auto; display: block; max-width: none; background: #000; image-rendering: auto; }
+  #pt-wrap .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+  #pt-wrap .bar .info { color: var(--muted); margin-right: auto; font: 12px var(--mono); font-variant-numeric: tabular-nums; }
+  input[type=color] { padding: 0; height: 26px; }
+  input[type=text], input[type=date] { text-align: left; }
+  footer { color: var(--muted); font-size: 11px; margin-top: 18px; }
+  /* title block, bottom right, like a drawing sheet */
+  .tb { position: fixed; right: 10px; bottom: 10px; width: 250px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); z-index: 20; font-size: 11px; }
+  .tb .tbh { display: flex; align-items: center; gap: 6px; padding: 6px 9px; cursor: pointer; user-select: none; font-weight: 700; }
+  .tb .tbh span { color: var(--muted); font-weight: 500; }
+  .tb .tbh i { margin-left: auto; font-style: normal; color: var(--muted); }
+  .tb .tbb { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; padding: 2px 9px 9px; border-top: 1px solid var(--line); }
+  .tb label { display: block; margin: 4px 0 0; font-size: 10px; }
+  .tb label.wide { grid-column: 1 / -1; }
+  .tb input { margin-top: 2px; font-size: 11px; padding: 3px 6px; text-align: left; }
+  .tb.min .tbb { display: none; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } .views { grid-template-columns: 1fr; } }
   @media print {
-    :root { --bg: #fff; --panel: #fff; --line: #bbb; --text: #000; --muted: #444; --accent: #000; }
+    :root, html[data-theme=dark], html[data-theme=light] { --bg: #fff; --side: #fff; --panel: #fff; --line: #bbb; --text: #000; --muted: #444; --accent: #000; --hl-fg: #000; --gridline: transparent; --shadow: none; --inp: #fff; --warn-bg: #fff; --warn-fg: #000; }
     aside, header .actions, nav.tabs { display: none; }
     main { display: block; }
+    section.out { background: none; }
     .card, .view { break-inside: avoid; }
+    .tb { position: static; width: auto; margin: 12px 18px; }
+    .tb.min .tbb { display: grid; }
     #print-inputs { display: block !important; }
   }
 </style>
 </head>
 <body>
 <header>
-  <h1>VX<span>PT</span></h1>
-  <p>Video projection calculator</p>
+  <h1><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="1.5" y="3.5" width="9" height="9" rx="1.5"/><path d="M10.5 6.5 14.5 4.5v7l-4-2"/></svg>VXPT</h1>
   <div class="actions">
     <button id="copy" type="button">Copy handoff</button>
-    <button id="xml" type="button">Export Resolume XML</button>
+    <button id="xml" type="button" class="primary">Export Resolume XML</button>
     <button id="print" type="button">Print / PDF</button>
     <button id="reset" type="button">Reset</button>
+    <button id="theme" type="button" class="icon" aria-label="Toggle dark and light mode" title="Dark / light"></button>
   </div>
+  <span class="title" id="hdr-title"></span>
 </header>
 <nav class="tabs" role="tablist">
+  <button type="button" class="icon" id="side-toggle" aria-label="Show or hide settings sidebar" title="Settings sidebar">&#9776;</button>
+  <span class="sep"></span>
   <button type="button" role="tab" id="tabbtn-calc" aria-selected="true">Calculator</button>
   <button type="button" role="tab" id="tabbtn-pattern" aria-selected="false">Test pattern</button>
 </nav>
@@ -158,7 +193,7 @@
     <ul class="warnings" id="pt-warnings"></ul>
     <div class="bar">
       <span class="info" id="pt-info"></span>
-      <button type="button" id="pt-png">Export canvas PNG</button>
+      <button type="button" id="pt-png" class="primary">Export canvas PNG</button>
       <button type="button" id="pt-slices">Export per-projector PNGs</button>
       <button type="button" id="pt-reset">Reset pattern</button>
     </div>
@@ -174,6 +209,18 @@
     <footer>The pattern is drawn at the exact canvas resolution from the Calculator tab. Per-projector PNGs are the content crops (content resolution), ready to load on each output.</footer>
   </section>
 </main>
+
+<div class="tb" id="titleblock">
+  <div class="tbh" id="tb-head" role="button" tabindex="0" aria-expanded="true"><span>Project</span><b id="tb-name">Untitled</b><i>&#9662;</i></div>
+  <div class="tbb">
+    <label class="wide">Project<input id="tb-project" type="text" placeholder="Project name"></label>
+    <label>Client<input id="tb-client" type="text"></label>
+    <label>Location<input id="tb-location" type="text"></label>
+    <label>Drawn by<input id="tb-by" type="text"></label>
+    <label>Rev<input id="tb-rev" type="text" placeholder="A"></label>
+    <label class="wide">Date<input id="tb-date" type="date"></label>
+  </div>
+</div>
 
 <script id="engine">
 // Pure calculation core. No DOM access, so tests can run it in Node.
@@ -459,7 +506,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   function handoffText() {
     var i = last.i, r = last.r;
     if (r.errors.length) return r.errors.join('\n');
-    var t = ['VXPT content handoff',
+    var t = ['VXPT content handoff' + (projName() ? ' · ' + projName() : ''),
       'Canvas: ' + r.canvas.w + ' x ' + r.canvas.h + ' px (aspect ' + f(r.canvas.aspect, 3) + ':1)',
       'Physical: ' + i.screenW + ' x ' + i.screenH + ' m (' + ft(i.screenW) + ' x ' + ft(i.screenH) + ')',
       'Density: ' + f(r.density.pxPerM, 1) + ' px/m (' + f(r.density.pxPerFt, 1) + ' px/ft), pitch ' + f(r.density.pitchMm, 2) + ' mm',
@@ -760,7 +807,8 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   }
 
   function download(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000); }
-  function baseName() { return 'VXPT_' + last.i.screenW + 'x' + last.i.screenH + 'm'; }
+  function projName() { var e = document.getElementById('tb-project'); return e ? e.value.trim() : ''; }
+  function baseName() { return (projName().replace(/[^\w.-]+/g, '_') || 'VXPT') + '_' + last.i.screenW + 'x' + last.i.screenH + 'm'; }
   document.getElementById('pt-png').onclick = function () {
     ptCanvas.toBlob(function (b) { download(b, baseName() + '_testpattern_' + ptCanvas.width + 'x' + ptCanvas.height + '.png'); }, 'image/png');
   };
@@ -864,13 +912,45 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     var i = last.i, r = last.r;
     if (r.errors.length) return alert('Fix the input errors before exporting.');
     if (i.portrait) return alert('Resolume export does not support rotated (portrait) projectors yet.');
-    var name = 'VXPT ' + i.screenW + 'x' + i.screenH + 'm';
+    var name = (projName() || 'VXPT') + ' ' + i.screenW + 'x' + i.screenH + 'm';
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([VXPT.resolumeXml(i, r, name, Date.now(), i.xmlFullRaster)], { type: 'application/xml' }));
     a.download = name.replace(/[^\w.-]+/g, '_') + '_resolume_advanced_output.xml';
     a.click(); URL.revokeObjectURL(a.href);
   };
   load(); syncOverlap(); render();
+})();
+</script>
+
+<script>
+(function () {
+  var root = document.documentElement, KEY = 'vxpt.ui.v1', ui = {};
+  try { ui = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch (e) {} };
+  var SUN = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M13 3l-1.4 1.4M4.4 11.6 3 13"/></svg>';
+  var MOON = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg>';
+  function theme(t) { root.dataset.theme = t; ui.theme = t; document.getElementById('theme').innerHTML = t === 'dark' ? SUN : MOON; save(); }
+  theme(ui.theme === 'light' || ui.theme === 'dark' ? ui.theme : 'dark');
+  document.getElementById('theme').onclick = function () { theme(root.dataset.theme === 'dark' ? 'light' : 'dark'); };
+  function side(off) { document.body.classList.toggle('side-off', off); ui.sideOff = off; save(); }
+  side(!!ui.sideOff);
+  document.getElementById('side-toggle').onclick = function () { side(!document.body.classList.contains('side-off')); };
+
+  var F = ['project', 'client', 'location', 'by', 'rev', 'date'], TK = 'vxpt.title.v1', tb = {};
+  try { tb = JSON.parse(localStorage.getItem(TK)) || {}; } catch (e) {}
+  if (!tb.date) tb.date = new Date().toISOString().slice(0, 10);
+  var head = document.getElementById('titleblock');
+  function mirror() { var n = document.getElementById('tb-project').value.trim(); document.getElementById('tb-name').textContent = n || 'Untitled'; document.getElementById('hdr-title').textContent = n; }
+  F.forEach(function (k) {
+    var el = document.getElementById('tb-' + k); el.value = tb[k] || '';
+    el.addEventListener('input', function () { tb[k] = el.value; try { localStorage.setItem(TK, JSON.stringify(tb)); } catch (e) {} mirror(); });
+  });
+  mirror();
+  function min(m) { head.classList.toggle('min', m); document.getElementById('tb-head').setAttribute('aria-expanded', String(!m)); ui.tbMin = m; save(); }
+  min(!!ui.tbMin);
+  var th = document.getElementById('tb-head');
+  th.onclick = function () { min(!head.classList.contains('min')); };
+  th.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); th.click(); } };
 })();
 </script>
 </body>
