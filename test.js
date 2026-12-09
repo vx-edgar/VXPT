@@ -33,7 +33,14 @@ assert.ok(tall.x.tiles[0].rasterFrom > 0 && tall.x.tiles[1].rasterTo < 1919, 'ou
 
 // Zoomed in too far, throw out of range, and bad input are all reported.
 assert.ok(VXPT.compute({ ...job, imageW: 5 }).warnings.some(w => /does not cover/.test(w)));
-assert.ok(VXPT.compute({ ...job, throwD: 20 }).warnings.some(w => /outside/.test(w)));
+const lens = { ...job, trMin: 1.2, trMax: 1.8 };
+assert.ok(VXPT.compute({ ...lens, throwD: 20 }).notes.some(w => /outside the lens range/.test(w)));
+assert.deepStrictEqual(VXPT.compute({ ...lens, throwD: 10 }).notes, []);
+// Throw ratio is calculated with no lens range at all, for any distance or width.
+const free = VXPT.compute({ ...job, trMin: '', trMax: '', throwD: 9.03, screenW: 40 });
+assert.deepStrictEqual([free.errors, free.warnings, free.notes], [[], [], []]);
+near(free.throw.trNeeded, 9.03 / free.image.w, 1e-9, 'TR = D / width');
+assert.strictEqual(VXPT.compute({ ...job, trMin: '', trMax: '', throwD: '' }).throw.trNeeded, null);
 assert.ok(VXPT.compute({ ...job, overlapX: 1920 }).errors.length > 0);
 assert.ok(VXPT.compute({ ...job, screenW: 0 }).errors.length > 0);
 
@@ -57,5 +64,16 @@ assert.strictEqual(new Set(xml.match(/uniqueId="\d+"/g)).size, 6, 'unique ids');
 const xc = VXPT.resolumeXml(job, r, 'T', 1), c2 = xc.split('<Screen ')[2];
 assert.ok(/<OutputRect orientation="0">\s*<v x="0" y="0"\/>\s*<v x="1920" y="0"\/>\s*<v x="1920" y="1037"\/>\s*<v x="0" y="1037"\/>/.test(c2), 'content-size output rect');
 assert.ok(/width="1920" height="1037"\/>/.test(c2), 'content-size output device');
+
+// Auto blend: with the doc's worked example width (7.4074 m) the overlap solves to 288 px; 4 columns filling the height need 560 px.
+const ab1 = VXPT.autoBlend({ ...job, autoX: true, autoY: false, imageW: 20 / 2.7 });
+assert.strictEqual(ab1.overlapX, 288);
+const ab2 = VXPT.autoBlend({ ...job, autoX: true, autoY: false, cols: 4, overlapX: 0 });
+assert.strictEqual(ab2.overlapX, 560); near(ab2.imageW, 6.4, 1e-9, 'fills height');
+const ab3 = VXPT.autoBlend({ ...job, autoX: true, autoY: false, overlapX: 0 });
+assert.deepStrictEqual([ab3.overlapX, ab3.short], [0, ['X']]); // 3 projectors at full height cannot cover 20 m
+const eff = { ...job, overlapX: ab2.overlapX, imageW: ab2.imageW, cols: 4 }, re = VXPT.compute(eff);
+near(re.cover.w, 20, 0.01, 'array closes on the screen');
+assert.strictEqual(VXPT.autoBlend({ ...job, autoX: true, cols: 1 }).overlapX, job.overlapX);
 
 console.log('All VXPT engine checks passed.');
