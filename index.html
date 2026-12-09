@@ -669,11 +669,12 @@ if (typeof module !== 'undefined') module.exports = VXPT;
         (showY ? '<td class="num">' + ov([[row > 0, 'T', i.overlapY], [row < m - 1, 'B', i.overlapY]]) + '</td>' : '') + '</tr>';
     }
     // Position on the canvas: px from the canvas top-left (same numbers as the test pattern), plus metres.
+    // Coordinates are written without thousands separators so the comma only separates x and y.
     var pos = '', kk = 0, mm = function (v) { return f(v / r.density.pxPerM, 2); };
     for (var pr = 0; pr < m; pr++) for (var pc = 0; pc < n; pc++, kk++) {
       var ux = r.x.tiles[pc], uy = r.y.tiles[pr], pw = ux.canvasTo - ux.canvasFrom + 1, ph = uy.canvasTo - uy.canvasFrom + 1, cxp = Math.round(ux.canvasFrom + pw / 2), cyp = Math.round(uy.canvasFrom + ph / 2);
       pos += '<tr><td><span class="swatch" style="background:' + COLORS[kk % COLORS.length] + '"></span>P' + (kk + 1) + '</td>' +
-        '<td class="num">' + px(ux.canvasFrom) + ', ' + px(uy.canvasFrom) + '</td><td class="num">' + px(cxp) + ', ' + px(cyp) + '</td><td class="num">' + px(ux.canvasTo + 1) + ', ' + px(uy.canvasTo + 1) + '</td>' +
+        '<td class="num">' + ux.canvasFrom + ', ' + uy.canvasFrom + '</td><td class="num">' + cxp + ', ' + cyp + '</td><td class="num">' + (ux.canvasTo + 1) + ', ' + (uy.canvasTo + 1) + '</td>' +
         '<td class="num">' + mm(ux.canvasFrom) + ', ' + mm(uy.canvasFrom) + '</td><td class="num">' + mm(cxp) + ', ' + mm(cyp) + '</td></tr>';
     }
     var seams = '';
