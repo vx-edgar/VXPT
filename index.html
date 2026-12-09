@@ -485,10 +485,12 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       { k: 'checkAlpha', t: 'num', l: 'Checker opacity (%)', d: 8, min: 0, max: 100 }]],
     ['Grid', [
       { k: 'grid', t: 'check', l: 'Grid', d: true },
-      { k: 'gridUnit', t: 'select', l: 'Spacing unit', d: 'px', o: [['px', 'Pixels'], ['m', 'Meters']] },
+      { k: 'gridUnit', t: 'select', l: 'Units (grid + ruler)', d: 'px', o: [['px', 'Pixels'], ['m', 'Meters']] },
+      { k: 'origin', t: 'select', l: 'Zero point (meters)', d: 'center', o: [['center', 'Center'], ['start', 'Left / top edge'], ['end', 'Right / bottom edge']] },
       { k: 'gridScope', t: 'select', l: 'Grid applies to', d: 'canvas', o: [['canvas', 'Whole canvas'], ['projector', 'Each projector']] },
       { k: 'gridLabels', t: 'check', l: 'Label major lines', d: true },
-      { k: 'gridSize', t: 'num', l: 'Spacing', d: 100, min: 0.01 },
+      { k: 'gridSize', t: 'num', l: 'Spacing (px)', d: 100, min: 1 },
+      { k: 'gridSizeM', t: 'num', l: 'Spacing (m)', d: 1, min: 0.01 },
       { k: 'gridMajor', t: 'num', l: 'Major line every N', d: 5, min: 1 },
       { k: 'gridColor', t: 'color', l: 'Color', d: '#ffffff' },
       { k: 'gridAlpha', t: 'num', l: 'Opacity (%)', d: 35, min: 0, max: 100 },
@@ -520,6 +522,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     ['Rulers and text', [
       { k: 'ruler', t: 'check', l: 'Pixel ruler', d: true },
       { k: 'rulerStep', t: 'num', l: 'Ruler step (px)', d: 256, min: 1 },
+      { k: 'rulerStepM', t: 'num', l: 'Ruler step (m)', d: 2, min: 0.01 },
       { k: 'textSize', t: 'num', l: 'Text size (px, 0 = auto)', d: 0, min: 0 },
       { k: 'info', t: 'check', l: 'Canvas info block', d: true },
       { k: 'title', t: 'text', l: 'Title', d: 'VXPT test pattern' }]]
@@ -580,22 +583,32 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     var tiles = [], k = 0;
     for (var row = 0; row < i.rows; row++) for (var col = 0; col < i.cols; col++, k++) tiles.push({ n: k + 1, tx: r.x.tiles[col], ty: r.y.tiles[row], row: row, col: col });
     var fmtN = function (v) { return String(Number(v.toFixed(2))); };
+    var meters = c.gridUnit === 'm', org = meters ? c.origin : 'start';
+    // Lines along one axis: position pos (px from the axis start) for index k. Center counts +/- from the middle; start counts from 0 at the near edge; end counts from 0 at the far edge.
+    function axis(len, step, o) {
+      var out = [], from, to, k;
+      if (o === 'center') { from = -Math.floor(len / 2 / step); to = Math.floor(len / 2 / step); } else { from = 0; to = Math.floor(len / step); }
+      for (k = from; k <= to; k++) out.push({ k: k, pos: o === 'center' ? len / 2 + k * step : o === 'end' ? len - k * step : k * step });
+      return out;
+    }
+    var num = function (v) { return String(Number(v.toFixed(2))).replace('-', '−'); };
     function grid(x0, y0, w, h) {
-      var step = c.gridUnit === 'm' ? c.gridSize * r.density.pxPerM : c.gridSize;
+      var size = meters ? c.gridSizeM : c.gridSize, step = meters ? size * r.density.pxPerM : size;
       if (!(step >= 2)) return;
-      var unit = c.gridUnit === 'm' ? ' m' : ' px', lw = c.gridWidth, gf = fs * 0.75;
+      var unit = meters ? ' m' : ' px', lw = c.gridWidth, gf = fs * 0.75;
       ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); ctx.font = '500 ' + gf + 'px system-ui, sans-serif';
       var label = function (txt, x, y, al, bl) { ctx.textAlign = al; ctx.textBaseline = bl; var tw = ctx.measureText(txt).width; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(al === 'right' ? x - tw - 3 : al === 'center' ? x - tw / 2 - 3 : x - 1, bl === 'bottom' ? y - gf - 3 : y - 2, tw + 6, gf + 5); ctx.fillStyle = c.gridColor; ctx.fillText(txt, x, bl === 'bottom' ? y - 1 : y); };
-      var lb = c.ruler ? fs * 0.95 : 0, n = 0;
-      for (var gx = 0; gx <= w; gx += step, n++) {
-        var maj = n % c.gridMajor === 0; ctx.fillStyle = rgba(c.gridColor, maj ? Math.min(100, c.gridAlpha * 1.8) : c.gridAlpha); ctx.fillRect(x0 + Math.round(gx), y0, lw * (maj ? 2 : 1), h);
-        if (c.gridLabels && maj && n > 0) label(fmtN(n * c.gridSize) + unit, x0 + gx, y0 + h - lb, 'center', 'bottom');
-      }
-      n = 0;
-      for (var gy = 0; gy <= h; gy += step, n++) {
-        var maj2 = n % c.gridMajor === 0; ctx.fillStyle = rgba(c.gridColor, maj2 ? Math.min(100, c.gridAlpha * 1.8) : c.gridAlpha); ctx.fillRect(x0, y0 + Math.round(gy), w, lw * (maj2 ? 2 : 1));
-        if (c.gridLabels && maj2 && n > 0) label(fmtN(n * c.gridSize) + unit, x0 + w - 4, y0 + gy - gf / 2, 'right', 'top');
-      }
+      var lb = c.ruler ? fs * 0.95 : 0;
+      axis(w, step, org).forEach(function (l) {
+        var maj = l.k % c.gridMajor === 0; ctx.fillStyle = rgba(c.gridColor, maj ? Math.min(100, c.gridAlpha * 1.8) : c.gridAlpha);
+        ctx.fillRect(x0 + Math.round(l.pos) - (maj ? lw : 0), y0, lw * (maj ? 2 : 1), h);
+        if (c.gridLabels && maj && (l.k !== 0 || org === 'center')) label(num(l.k * size) + unit, x0 + l.pos, y0 + h - lb, 'center', 'bottom');
+      });
+      axis(h, step, org).forEach(function (l) {
+        var maj = l.k % c.gridMajor === 0; ctx.fillStyle = rgba(c.gridColor, maj ? Math.min(100, c.gridAlpha * 1.8) : c.gridAlpha);
+        ctx.fillRect(x0, y0 + Math.round(l.pos) - (maj ? lw : 0), w, lw * (maj ? 2 : 1));
+        if (c.gridLabels && maj && (l.k !== 0 || org === 'center')) label(num(l.k * size) + unit, x0 + w - 4, y0 + l.pos - gf / 2, 'right', 'top');
+      });
       ctx.restore();
     }
     if (c.grid) {
@@ -653,13 +666,21 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     }
     // ruler
     if (c.ruler) {
-      ctx.fillStyle = '#fff'; ctx.font = '500 ' + fs * 0.8 + 'px system-ui, sans-serif'; ctx.textBaseline = 'top';
-      for (var rx = 0; rx <= W; rx += c.rulerStep) {
-        ctx.fillStyle = '#fff'; ctx.fillRect(Math.min(rx, W - 2), 0, 2, fs * 0.9); ctx.fillRect(Math.min(rx, W - 2), H - fs * 0.9, 2, fs * 0.9);
-        ctx.textAlign = rx === 0 ? 'left' : rx + c.rulerStep > W + c.rulerStep / 2 ? 'right' : 'center'; ctx.fillStyle = 'rgba(0,0,0,.6)';
-        var lab2 = String(rx), lw2 = ctx.measureText(lab2).width; ctx.fillRect(rx - (ctx.textAlign === 'center' ? lw2 / 2 : ctx.textAlign === 'right' ? lw2 : 0) - 2, fs * 0.9, lw2 + 4, fs); ctx.fillStyle = '#fff'; ctx.fillText(lab2, rx + (ctx.textAlign === 'left' ? 2 : 0), fs * 0.95);
+      var rsize = meters ? c.rulerStepM : c.rulerStep, rstep = meters ? rsize * r.density.pxPerM : rsize, rf = fs * 0.8, tk = fs * 0.9;
+      if (rstep >= 2) {
+        ctx.font = '500 ' + rf + 'px system-ui, sans-serif'; ctx.textBaseline = 'top';
+        axis(W, rstep, org).forEach(function (l) {
+          var txt = num(l.k * rsize) + (meters ? ' m' : ''), tw = ctx.measureText(txt).width, tx = Math.min(Math.max(l.pos, tw / 2 + 3), W - tw / 2 - 3);
+          ctx.fillStyle = '#fff'; ctx.fillRect(Math.min(Math.round(l.pos), W - 2), 0, 2, tk); ctx.fillRect(Math.min(Math.round(l.pos), W - 2), H - tk, 2, tk);
+          ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(tx - tw / 2 - 3, tk, tw + 6, rf + 4); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(txt, tx, tk + 2);
+        });
+        if (H > fs * 6) axis(H, rstep, org).forEach(function (l) {
+          if (l.pos < fs * 1.5 || l.pos > H - fs * 1.5) return;
+          var txt = num(l.k * rsize) + (meters ? ' m' : ''), tw = ctx.measureText(txt).width;
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, Math.round(l.pos), tk, 2);
+          ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(tk, l.pos - rf / 2 - 2, tw + 6, rf + 4); ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, tk + 3, l.pos); ctx.textBaseline = 'top';
+        });
       }
-      if (H > fs * 6) for (var ry2 = c.rulerStep; ry2 < H; ry2 += c.rulerStep) { ctx.fillStyle = '#fff'; ctx.fillRect(0, ry2, fs * 0.9, 2); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(fs * 0.9, ry2 - fs * 0.45, ctx.measureText(String(ry2)).width + 6, fs * 0.9); ctx.fillStyle = '#fff'; ctx.fillText(String(ry2), fs * 0.9 + 3, ry2); }
     }
     // info block
     if (c.info) {
