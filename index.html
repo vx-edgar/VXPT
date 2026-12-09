@@ -119,7 +119,12 @@
   .report .total td { font-weight: 600; border-top: 2px solid var(--line); }
   .report tr.hl td { background: var(--hl-bg); color: var(--hl-fg); font-size: 17px; font-weight: 700; border-top: 1px solid var(--hl); border-bottom: 1px solid var(--hl); }
   .report .muted { color: var(--muted); }
-  .rgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); column-gap: 32px; align-items: start; }
+  .rgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; align-items: start; }
+  .rgrid > section { min-width: 0; overflow-x: auto; }
+  .rgrid th, .rgrid td { padding: 5px 6px; }
+  .rgrid th, .rgrid th.num { white-space: normal; vertical-align: bottom; }
+  .rgrid td:first-child { white-space: nowrap; }
+  @media screen and (max-width: 1700px) { .rgrid { grid-template-columns: 1fr; } } /* two tables side by side need ~1700 px of window */
   /* Same compact language as the top strips for everything below. */
   h2 { margin: 18px 0 8px; font-size: 11px; letter-spacing: .12em; }
   .views { gap: 14px; }
