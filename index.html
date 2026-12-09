@@ -119,9 +119,9 @@
   .report .muted { color: var(--muted); }
   /* Same compact language as the top strips for everything below. */
   h2 { margin: 14px 0 5px; font-size: 10px; letter-spacing: .1em; }
-  .views { gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-  .views .view { border: 0; border-radius: 0; background: none; box-shadow: none; padding: 8px 10px; }
-  .views .view + .view { border-left: 1px solid var(--line); }
+  .views { gap: 14px; }
+  .views > div > h2 { margin-top: 14px; }
+  #top-title { text-transform: none; }
   .view { border-radius: 6px; box-shadow: none; padding: 4px 10px 6px; }
   .views .view { padding: 8px 10px; }
   th, td { padding: 4px 10px; }
@@ -147,7 +147,7 @@
   .tb label.wide { grid-column: 1 / -1; }
   .tb input { margin-top: 2px; font-size: 11px; padding: 3px 6px; text-align: left; }
   .tb.min .tbb { display: none; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .views { grid-template-columns: 1fr; } .views .view + .view { border-left: 0; border-top: 1px solid var(--line); } }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .views { grid-template-columns: 1fr; } }
   @media print {
     :root, html[data-theme=dark], html[data-theme=light] { --bg: #fff; --side: #fff; --panel: #fff; --line: #bbb; --text: #000; --muted: #444; --accent: #000; --hl-fg: #000; --gridline: transparent; --shadow: none; --inp: #fff; --warn-bg: #fff; --warn-fg: #000; }
     .warnings li, .warnings li.amber { animation: none; }
@@ -260,10 +260,9 @@
     <div class="cards hero-row" id="cards"></div><div class="cards small-row" id="cards2"></div>
     <div id="print-inputs" style="display:none"></div>
     <div id="print-data" class="pdata"><span>Project data · open this PDF in VXPT to restore the project</span><img id="print-data-img" alt=""></div>
-    <h2>Front view</h2>
     <div class="views">
-      <div class="view" id="front"></div>
-      <div class="view" id="top"></div>
+      <div><h2>Front view</h2><div class="view" id="front"></div></div>
+      <div><h2 id="top-title">Top view</h2><div class="view" id="top"></div></div>
     </div>
     <h2>Content report</h2>
     <div class="view report" id="report"></div>
@@ -635,7 +634,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   function drawTop(i, r) {
     // Plan view of one row: screen line at the top, projectors at the throw distance below.
     var d = i.throwD > 0 ? i.throwD : r.throw.hasLens ? (r.throw.min + r.throw.max) / 2 : r.throw.nativeW * 1.5;
-    var w = Math.max(i.screenW, r.cover.w), pad = 0.08 * w, vw = w + 2 * pad, u = pxUnit('top', vw), vh = d + pad + 30 * u;
+    var w = Math.max(i.screenW, r.cover.w), pad = 0.08 * w, vw = w + 2 * pad, u = pxUnit('top', vw), vh = d + pad + 10 * u;
     var left = (w - i.screenW) / 2, startX = (w - r.cover.w) / 2, step = r.image.w - r.overlapM.x, s = '';
     s += '<line x1="' + left + '" y1="0" x2="' + (left + i.screenW) + '" y2="0" stroke="var(--text)" stroke-width="' + 1.5 * u + '"/>';
     for (var col = 0; col < i.cols; col++) {
@@ -643,7 +642,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       s += '<polygon points="' + px + ',' + d + ' ' + a + ',0 ' + b + ',0" fill="' + c + '" fill-opacity="0.12" stroke="' + c + '" stroke-width="' + 1.25 * u + '"/>';
       s += '<rect x="' + (px - 4 * u) + '" y="' + (d - 3 * u) + '" width="' + 8 * u + '" height="' + 6 * u + '" fill="' + c + '"/>';
     }
-    s += '<text x="' + w / 2 + '" y="' + (d + 20 * u) + '" fill="var(--muted)" font-size="' + 11 * u + '" text-anchor="middle">Top view · ' + f(d, 2) + ' m throw</text>';
+    document.getElementById('top-title').textContent = 'TOP VIEW · ' + f(d, 2) + ' m throw';
     document.getElementById('top').innerHTML = '<svg style="width:' + svgPx('top') + 'px;max-width:100%;margin:0 auto" viewBox="' + (-pad) + ' ' + (-pad) + ' ' + vw + ' ' + vh + '" role="img" aria-label="Top view of projector positions and throw">' + s + '</svg>';
   }
 
