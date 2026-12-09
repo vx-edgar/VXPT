@@ -489,10 +489,15 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   var PT_KEY = 'vxpt.pattern.v1';
   var PT = [
     ['Background', [
-      { k: 'bg', t: 'select', l: 'Type', d: 'solid', o: [['solid', 'Solid'], ['gradient', 'Gradient'], ['bars', 'Color bars']] },
+      { k: 'bg', t: 'select', l: 'Type', d: 'solid', o: [['solid', 'Solid'], ['gradient', 'Gradient'], ['bars', 'Color bars'], ['checker', 'Checkerboard (styled)']] },
       { k: 'bgColor', t: 'color', l: 'Color', d: '#101418' },
+      { k: 'checkStyle', t: 'select', l: 'Checker style', d: 'dark', o: [['dark', 'Dark'], ['classic', 'Black / white'], ['gray', 'Gray'], ['blue', 'Blue'], ['amber', 'Amber'], ['green', 'Green'], ['pro', 'Magenta / green'], ['redcyan', 'Red / cyan'], ['custom', 'Custom colors']] },
+      { k: 'checkColorA', t: 'color', l: 'Custom color A', d: '#202020' },
+      { k: 'checkColorB', t: 'color', l: 'Custom color B', d: '#e0e0e0' },
+      { k: 'checkMatch', t: 'select', l: 'Square size', d: 'grid', o: [['grid', 'Match grid spacing'], ['ruler', 'Match ruler step'], ['custom', 'Custom (px)']] },
+      { k: 'checkCell', t: 'num', l: 'Custom square (px)', d: 100, min: 4 },
       { k: 'bgColor2', t: 'color', l: 'Gradient end', d: '#2a3a52' },
-      { k: 'checker', t: 'check', l: 'Checkerboard', d: false },
+      { k: 'checker', t: 'check', l: 'Overlay checker (translucent)', d: false },
       { k: 'checkSize', t: 'num', l: 'Checker size (px)', d: 64, min: 1 },
       { k: 'checkColor', t: 'color', l: 'Checker color', d: '#ffffff' },
       { k: 'checkAlpha', t: 'num', l: 'Checker opacity (%)', d: 8, min: 0, max: 100 }]],
@@ -585,9 +590,33 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     var rgba = function (hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a / 100 + ')'; };
     var fs = c.textSize > 0 ? c.textSize : Math.max(14, Math.min(64, Math.round(H / 28)));
     ctx.clearRect(0, 0, W, H);
+    var meters = c.gridUnit === 'm', org = meters ? c.origin : 'start';
+    var gridStepPx = meters ? c.gridSizeM * r.density.pxPerM : c.gridSize, rulerStepPx = meters ? c.rulerStepM * r.density.pxPerM : c.rulerStep;
     // background
     if (c.bg === 'gradient') { var g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, c.bgColor); g.addColorStop(1, c.bgColor2); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
     else if (c.bg === 'bars') { ['#ffffff', '#ffff00', '#00ffff', '#00ff00', '#ff00ff', '#ff0000', '#0000ff', '#000000'].forEach(function (col, k, a) { ctx.fillStyle = col; ctx.fillRect(Math.round(W * k / a.length), 0, Math.round(W * (k + 1) / a.length) - Math.round(W * k / a.length), H); }); }
+    else if (c.bg === 'checker') {
+      var PAL = { dark: ['#101418', '#1d232b'], classic: ['#000000', '#ffffff'], gray: ['#3a3a3a', '#8a8a8a'], blue: ['#0b2a5b', '#1e5fb8'], amber: ['#3b2a00', '#f5b301'], green: ['#0a3d1e', '#2fbf71'], pro: ['#ff00ff', '#00ff00'], redcyan: ['#d62828', '#00c2c7'] };
+      var pal = c.checkStyle === 'custom' ? [c.checkColorA, c.checkColorB] : PAL[c.checkStyle] || PAL.dark;
+      var cell = c.checkMatch === 'ruler' ? rulerStepPx : c.checkMatch === 'custom' ? c.checkCell : gridStepPx;
+      // Squares count from the same zero point as the grid, so grid lines fall on square edges.
+      var checker = function (x0, y0, w, h) {
+        ctx.fillStyle = pal[0]; ctx.fillRect(x0, y0, w, h);
+        if (!(cell >= 4)) return;
+        var ox = org === 'center' ? w / 2 : org === 'end' ? w : 0, oy = org === 'center' ? h / 2 : org === 'end' ? h : 0, d = org === 'end' ? -1 : 1;
+        var ix0 = org === 'center' ? -Math.ceil(ox / cell) - 1 : 0, ix1 = org === 'center' ? Math.ceil((w - ox) / cell) : Math.ceil(w / cell);
+        var iy0 = org === 'center' ? -Math.ceil(oy / cell) - 1 : 0, iy1 = org === 'center' ? Math.ceil((h - oy) / cell) : Math.ceil(h / cell);
+        ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); ctx.fillStyle = pal[1];
+        for (var iy = iy0; iy < iy1; iy++) for (var ix = ix0; ix < ix1; ix++) {
+          if (((ix + iy) % 2 + 2) % 2 === 0) continue;
+          var xa = ox + d * ix * cell, xb = ox + d * (ix + 1) * cell, ya = oy + d * iy * cell, yb = oy + d * (iy + 1) * cell;
+          ctx.fillRect(x0 + Math.round(Math.min(xa, xb)), y0 + Math.round(Math.min(ya, yb)), Math.round(cell) + 1, Math.round(cell) + 1);
+        }
+        ctx.restore();
+      };
+      if (c.gridScope === 'projector') for (var ry0 = 0; ry0 < i.rows; ry0++) for (var cx0 = 0; cx0 < i.cols; cx0++) { var tX = r.x.tiles[cx0], tY = r.y.tiles[ry0]; checker(tX.canvasFrom, tY.canvasFrom, tX.canvasTo - tX.canvasFrom + 1, tY.canvasTo - tY.canvasFrom + 1); }
+      else checker(0, 0, W, H);
+    }
     else { ctx.fillStyle = c.bgColor; ctx.fillRect(0, 0, W, H); }
     if (c.checker) {
       ctx.fillStyle = rgba(c.checkColor, c.checkAlpha);
@@ -596,7 +625,6 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     var tiles = [], k = 0;
     for (var row = 0; row < i.rows; row++) for (var col = 0; col < i.cols; col++, k++) tiles.push({ n: k + 1, tx: r.x.tiles[col], ty: r.y.tiles[row], row: row, col: col });
     var fmtN = function (v) { return String(Number(v.toFixed(2))); };
-    var meters = c.gridUnit === 'm', org = meters ? c.origin : 'start';
     // Lines along one axis: position pos (px from the axis start) for index k. Center counts +/- from the middle; start counts from 0 at the near edge; end counts from 0 at the far edge.
     function axis(len, step, o) {
       var out = [], from, to, k;
