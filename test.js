@@ -86,3 +86,12 @@ console.log('All VXPT engine checks passed.');
   const rr = VXPT.compute(Object.assign({}, j, { overlapX: ab.overlapX, imageW: ab.imageW || '' }));
   assert.deepStrictEqual(rr.warnings, [], 'auto blend rounding must not warn: ' + JSON.stringify(rr.warnings));
 }
+
+// MPCDI: regions are fractions of the canvas; the three-projector job matches the worked example.
+{
+  const rr = VXPT.compute(job), m = VXPT.mpcdiXml(job, rr, 'T', '2026-01-01 00:00:00');
+  assert.strictEqual(m.regions.length, 3);
+  assert.ok(m.xml.includes('profile="2d"') && m.xml.includes('version="2.0"'));
+  assert.ok(m.xml.includes('<region id="P2" xResolution="1920" yResolution="1037" x="0.31481481"'));
+  const g = m.regions[2]; near((g.tx.canvasFrom + g.w) / rr.canvas.w, 1, 1e-9, 'last region reaches canvas edge');
+}

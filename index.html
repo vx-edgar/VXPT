@@ -27,6 +27,10 @@
   header h1 { margin: 0 8px 0 0; font-size: 13px; letter-spacing: .14em; font-weight: 800; display: flex; align-items: center; gap: 7px; }
   header h1 svg { width: 16px; height: 16px; }
   header p { display: none; }
+  .menu { position: relative; }
+  .menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 230px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  .menu-list button { display: block; width: 100%; text-align: left; background: none; border-radius: 4px; padding: 6px 10px; }
+  .menu-list button:hover { background: var(--btn); }
   header .actions { display: flex; gap: 6px; align-items: center; }
   header .title { margin-left: auto; font-weight: 700; font-size: 12px; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   button { background: var(--btn); color: var(--text); border: 1px solid transparent; border-radius: 999px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 12px; line-height: 18px; }
@@ -186,8 +190,14 @@
     <button id="save" type="button">Save project</button>
     <button id="open" type="button" title="Open a .vxpt file or a PDF exported from VXPT">Open project</button>
     <input id="open-file" type="file" accept=".vxpt,.json,.pdf,application/json,application/pdf" hidden>
-    <button id="xml" type="button" class="primary">Export Resolume XML</button>
-    <button id="print" type="button">Print / PDF</button>
+    <div class="menu" id="export-menu-wrap">
+      <button id="export-btn" type="button" class="primary" aria-haspopup="true" aria-expanded="false">Export &#9662;</button>
+      <div class="menu-list" id="export-menu" hidden>
+        <button id="xml" type="button">Resolume Advanced Output (XML)</button>
+        <button id="mpcdi" type="button">WATCHOUT (MPCDI)</button>
+        <button id="print" type="button">Report (Print / PDF)</button>
+      </div>
+    </div>
     <button id="reset" type="button">Reset</button>
     <button id="theme" type="button" class="icon" aria-label="Toggle dark and light mode" title="Dark / light"></button>
   </div>
@@ -465,7 +475,35 @@ var VXPT = (function () {
     return out;
   }
 
-  return { compute: compute, autoBlend: autoBlend, resolumeXml: resolumeXml, FT: FT };
+  // MPCDI v2.0, 2D Media profile (geometry level 1). One region per projector in a shared buffer;
+  // region x/y/xsize/ysize are fractions of the canvas, xResolution/yResolution the projector's content pixels.
+  function mpcdiXml(i, r, name, dateStr) {
+    var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+    var W = r.canvas.w, H = r.canvas.h, regions = [], k = 0, row, col;
+    for (row = 0; row < i.rows; row++) for (col = 0; col < i.cols; col++, k++) {
+      var tx = r.x.tiles[col], ty = r.y.tiles[row];
+      regions.push({ id: 'P' + (k + 1), tx: tx, ty: ty, w: tx.canvasTo - tx.canvasFrom + 1, h: ty.canvasTo - ty.canvasFrom + 1,
+        alpha: 'alpha_P' + (k + 1) + '.png', warp: 'warp_P' + (k + 1) + '.pfm' });
+    }
+    var f6 = function (v) { return Number(v.toFixed(8)); };
+    var x = ['<?xml version="1.0" encoding="utf-8"?>',
+      '<MPCDI profile="2d" geometry="1" color="1" date="' + esc(dateStr) + '" version="2.0">',
+      '  <display>', '    <buffer id="' + esc(name) + '">'];
+    regions.forEach(function (g) {
+      x.push('      <region id="' + g.id + '" xResolution="' + g.w + '" yResolution="' + g.h + '" x="' + f6(g.tx.canvasFrom / W) + '" y="' + f6(g.ty.canvasFrom / H) + '" xsize="' + f6(g.w / W) + '" ysize="' + f6(g.h / H) + '"/>');
+    });
+    x.push('    </buffer>', '  </display>', '  <files>', '  </files>');
+    regions.forEach(function (g) {
+      x.push('  <fileset region="' + g.id + '">',
+        '    <geometryWarpFile>', '      <path>' + g.warp + '</path>', '      <interpolation>linear</interpolation>', '    </geometryWarpFile>',
+        '    <alphaMap>', '      <path>' + g.alpha + '</path>', '      <bitDepth>16</bitDepth>', '      <componentDepth>1</componentDepth>', '      <gammaEmbedded>2.2</gammaEmbedded>', '    </alphaMap>',
+        '  </fileset>');
+    });
+    x.push('</MPCDI>', '');
+    return { xml: x.join('\n'), regions: regions };
+  }
+
+  return { compute: compute, autoBlend: autoBlend, resolumeXml: resolumeXml, mpcdiXml: mpcdiXml, FT: FT };
 })();
 if (typeof module !== 'undefined') module.exports = VXPT;
 </script>
@@ -1196,6 +1234,67 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       .catch(function () { alert(isPdf ? 'No VXPT project data found in that PDF. It must be a report exported from VXPT.' : 'That file is not a VXPT project.'); });
   };
   document.getElementById('reset').onclick = function () { localStorage.removeItem(KEY); load(); syncOverlap(); render(); };
+  // Export menu
+  (function () {
+    var btn = document.getElementById('export-btn'), menu = document.getElementById('export-menu');
+    var close = function () { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+    btn.onclick = function (e) { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); };
+    menu.addEventListener('click', close); document.addEventListener('click', close);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  })();
+
+  // MPCDI export: zip of mpcdi.xml + one 16-bit alpha (blend) PNG and one identity warp PFM per projector.
+  function zipStore(files) {
+    var enc = new TextEncoder(), parts = [], cd = [], off = 0, le = function (n, b) { var a = []; for (var q = 0; q < b; q++) a.push(n >>> (8 * q) & 255); return a; };
+    files.forEach(function (f) {
+      var nm = enc.encode(f.name), crc = crc32(f.data), hdr = new Uint8Array([].concat(le(0x04034b50, 4), le(20, 2), le(0x0800, 2), le(0, 2), le(0, 2), le(0x21, 2), le(crc, 4), le(f.data.length, 4), le(f.data.length, 4), le(nm.length, 2), le(0, 2)));
+      parts.push(hdr, nm, f.data);
+      cd.push(new Uint8Array([].concat(le(0x02014b50, 4), le(20, 2), le(20, 2), le(0x0800, 2), le(0, 2), le(0, 2), le(0x21, 2), le(crc, 4), le(f.data.length, 4), le(f.data.length, 4), le(nm.length, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(off, 4))), nm);
+      off += hdr.length + nm.length + f.data.length;
+    });
+    var cdLen = cd.reduce(function (a, p) { return a + p.length; }, 0);
+    parts = parts.concat(cd, [new Uint8Array([].concat(le(0x06054b50, 4), le(0, 2), le(0, 2), le(files.length, 2), le(files.length, 2), le(cdLen, 4), le(off, 4), le(0, 2)))]);
+    return new Blob(parts, { type: 'application/zip' });
+  }
+  function deflateZlib(bytes) { var cs = new CompressionStream('deflate'), w = cs.writable.getWriter(); w.write(bytes); w.close(); return new Response(cs.readable).arrayBuffer().then(function (a) { return new Uint8Array(a); }); }
+  function gray16Png(w, h, vals) {
+    var raw = new Uint8Array(h * (1 + 2 * w)), p = 0;
+    for (var y = 0; y < h; y++) { raw[p++] = 0; for (var x = 0; x < w; x++) { var v = vals[y * w + x]; raw[p++] = v >> 8; raw[p++] = v & 255; } }
+    return deflateZlib(raw).then(function (z) {
+      var ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer); dv.setUint32(0, w); dv.setUint32(4, h); ihdr[8] = 16; ihdr[9] = 0;
+      var sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), out = [sig, pngChunk('IHDR', ihdr), pngChunk('IDAT', z), pngChunk('IEND', new Uint8Array(0))];
+      return out;
+    });
+  }
+  function bytesOf(parts) { return new Blob(parts).arrayBuffer().then(function (a) { return new Uint8Array(a); }); }
+  // Linear-light blend weight along one axis for pixel p of tile idx (ramps up over the previous overlap, down over the next).
+  function ramp(tiles, idx, p) {
+    var t = tiles[idx], wgt = 1, prev = tiles[idx - 1], next = tiles[idx + 1];
+    if (prev && prev.canvasTo >= t.canvasFrom) { var a = prev.canvasTo - t.canvasFrom + 1; if (p - t.canvasFrom < a) wgt *= (p - t.canvasFrom + 0.5) / a; }
+    if (next && next.canvasFrom <= t.canvasTo) { var b = t.canvasTo - next.canvasFrom + 1; if (p >= next.canvasFrom) wgt *= 1 - (p - next.canvasFrom + 0.5) / b; }
+    return wgt;
+  }
+  function identityPfm() {
+    var gw = 17, gh = 9, buf = new ArrayBuffer(gw * gh * 12), dv = new DataView(buf), q = 0;
+    for (var j = 0; j < gh; j++) for (var x = 0; x < gw; x++) { dv.setFloat32(q, x / (gw - 1), true); dv.setFloat32(q + 4, j / (gh - 1), true); dv.setFloat32(q + 8, 1, true); q += 12; }
+    return bytesOf([new TextEncoder().encode('PF\n' + gw + ' ' + gh + '\n-1.0\n'), new Uint8Array(buf)]);
+  }
+  document.getElementById('mpcdi').onclick = function () {
+    var i = last.i, r = last.r;
+    if (r.errors.length) return alert('Fix the input errors before exporting.');
+    if (i.portrait) return alert('MPCDI export does not support rotated (portrait) projectors yet.');
+    if (typeof CompressionStream === 'undefined') return alert('This browser cannot build the blend images (CompressionStream missing). Use a current Chrome or Edge.');
+    var name = (projName() || 'VXPT') + ' ' + i.screenW + 'x' + i.screenH + 'm', m = VXPT.mpcdiXml(i, r, name, new Date().toISOString().slice(0, 19).replace('T', ' '));
+    var files = [{ name: 'mpcdi.xml', data: new TextEncoder().encode(m.xml) }];
+    var xi = {}, yi = {}; r.x.tiles.forEach(function (t, n) { xi[t.canvasFrom] = n; }); r.y.tiles.forEach(function (t, n) { yi[t.canvasFrom] = n; });
+    var jobs = m.regions.map(function (g) {
+      var xs = xi[g.tx.canvasFrom], ys = yi[g.ty.canvasFrom], vals = new Uint16Array(g.w * g.h), col = new Float64Array(g.w), y, x;
+      for (x = 0; x < g.w; x++) col[x] = ramp(r.x.tiles, xs, g.tx.canvasFrom + x);
+      for (y = 0; y < g.h; y++) { var wy = ramp(r.y.tiles, ys, g.ty.canvasFrom + y); for (x = 0; x < g.w; x++) vals[y * g.w + x] = Math.round(Math.pow(Math.max(0, Math.min(1, col[x] * wy)), 1 / 2.2) * 65535); }
+      return gray16Png(g.w, g.h, vals).then(bytesOf).then(function (png) { files.push({ name: g.alpha, data: png }); return identityPfm(); }).then(function (pfm) { files.push({ name: g.warp, data: pfm }); });
+    });
+    Promise.all(jobs).then(function () { download(zipStore(files), (name.replace(/[^\w.-]+/g, '_')) + '.mpcdi'); }).catch(function (e) { alert('MPCDI export failed: ' + e.message); });
+  };
   document.getElementById('xml').onclick = function () {
     var i = last.i, r = last.r;
     if (r.errors.length) return alert('Fix the input errors before exporting.');
