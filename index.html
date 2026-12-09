@@ -136,6 +136,9 @@
 <header>
   <h1><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="1.5" y="3.5" width="9" height="9" rx="1.5"/><path d="M10.5 6.5 14.5 4.5v7l-4-2"/></svg>VXPT</h1>
   <div class="actions">
+    <button id="save" type="button">Save project</button>
+    <button id="open" type="button">Open project</button>
+    <input id="open-file" type="file" accept=".vxpt,.json,application/json" hidden>
     <button id="copy" type="button">Copy handoff</button>
     <button id="xml" type="button" class="primary">Export Resolume XML</button>
     <button id="print" type="button">Print / PDF</button>
@@ -1093,6 +1096,23 @@ if (typeof module !== 'undefined') module.exports = VXPT;
 
   form.addEventListener('input', function (ev) { syncOverlap(ev.target); render(); });
   document.getElementById('print').onclick = function () { window.print(); };
+  // Project file: every saved setting (calculator, test pattern, logo, title block) in one JSON file.
+  var PKEYS = ['vxpt.inputs.v1', 'vxpt.pattern.v1', 'vxpt.logo.v1', 'vxpt.title.v1'];
+  document.getElementById('save').onclick = function () {
+    render(); // flush current values to storage first
+    var data = { vxpt: 1, saved: new Date().toISOString(), keys: {} };
+    PKEYS.forEach(function (k) { var v = localStorage.getItem(k); if (v != null) data.keys[k] = v; });
+    download(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), baseName() + '.vxpt');
+  };
+  document.getElementById('open').onclick = function () { document.getElementById('open-file').click(); };
+  document.getElementById('open-file').onchange = function (e) {
+    var file = e.target.files[0]; e.target.value = ''; if (!file) return;
+    file.text().then(function (t) {
+      var d = JSON.parse(t); if (!d || d.vxpt !== 1 || typeof d.keys !== 'object') throw new Error('not a VXPT project');
+      PKEYS.forEach(function (k) { localStorage.removeItem(k); if (typeof d.keys[k] === 'string') localStorage.setItem(k, d.keys[k]); });
+      location.reload();
+    }).catch(function () { alert('That file is not a VXPT project.'); });
+  };
   document.getElementById('reset').onclick = function () { localStorage.removeItem(KEY); load(); syncOverlap(); render(); };
   document.getElementById('copy').onclick = function (e) {
     var b = e.target;
