@@ -119,6 +119,7 @@
   .report .total td { font-weight: 600; border-top: 2px solid var(--line); }
   .report tr.hl td { background: var(--hl-bg); color: var(--hl-fg); font-size: 17px; font-weight: 700; border-top: 1px solid var(--hl); border-bottom: 1px solid var(--hl); }
   .report .muted { color: var(--muted); }
+  .rgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); column-gap: 32px; align-items: start; }
   /* Same compact language as the top strips for everything below. */
   h2 { margin: 18px 0 8px; font-size: 11px; letter-spacing: .12em; }
   .views { gap: 14px; }
@@ -268,8 +269,6 @@
     </div>
     <h2>Content report</h2>
     <div class="view report" id="report"></div>
-    <h2>Content handoff</h2>
-    <div class="view"><table id="slices"></table></div>
     <footer>Formulas: VXPT Projection Formula Reference. Square pixels, flat screen, no keystone. Brightness is on-axis for a matte (Lambertian) screen times gain.</footer>
   </section>
 </main>
@@ -587,7 +586,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     try { localStorage.setItem(KEY, JSON.stringify(i0)); } catch (e2) {}
     var r = VXPT.compute(i); r.notes = (r.notes || []).concat(autoNotes); last = { i: i, r: r };
     document.getElementById('warnings').innerHTML = r.errors.concat(r.warnings).map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + (r.notes || []).map(function (w) { return '<li class="note">' + esc(w) + '</li>'; }).join('') + blendWarn(i, r).map(function (w) { return '<li class="amber">' + esc(w) + '</li>'; }).join('');
-    if (r.errors.length) { ['cards', 'cards2', 'front', 'top', 'slices', 'report'].forEach(function (id) { document.getElementById(id).innerHTML = ''; }); return; }
+    if (r.errors.length) { ['cards', 'cards2', 'front', 'top', 'report'].forEach(function (id) { document.getElementById(id).innerHTML = ''; }); return; }
 
     document.getElementById('cards').innerHTML =
       card('Content canvas', f(r.canvas.w, 0) + ' × ' + f(r.canvas.h, 0), 'px · aspect ' + f(r.canvas.aspect, 3) + ':1', true) +
@@ -605,7 +604,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       card('Light spilled', f(r.spill * 100, 1) + '%', 'off screen · cropped raster') +
       card('Full-raster alternative', r.colsNoCrop + ' columns', 'to fill the height with no crop');
 
-    drawFront(i, r); drawTop(i, r); report(i, r); slices(i, r);
+    drawFront(i, r); drawTop(i, r); report(i, r);
     document.getElementById('print-inputs').innerHTML = '<p>Screen ' + i.screenW + ' × ' + i.screenH + ' m, gain ' + i.gain + ' · Projector ' + i.rx + ' × ' + i.ry + (i.portrait ? ' (portrait)' : '') + ', ' + i.lumens + ' lm, k ' + i.derate + (i.trMin > 0 && i.trMax > 0 ? ', lens TR ' + i.trMin + '–' + i.trMax : '') + ' · ' + i.cols + ' × ' + i.rows + ' array, overlap ' + i.overlapX + '/' + i.overlapY + ' px</p>';
   }
 
@@ -681,33 +680,22 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     for (var c = 1; c < n; c++) seams += '<tr><td>Column ' + c + ' | ' + (c + 1) + '</td><td class="num">' + px(i.overlapX) + ' px</td><td class="num">' + f(r.overlapPct.x, 1) + '%</td><td class="num">' + f(r.overlapM.x, 3) + ' m</td><td class="num">' + f(r.overlapM.x / VXPT.FT, 2) + ' ft</td></tr>';
     for (var q = 1; q < m; q++) seams += '<tr><td>Row ' + q + ' | ' + (q + 1) + '</td><td class="num">' + px(i.overlapY) + ' px</td><td class="num">' + f(r.overlapPct.y, 1) + '%</td><td class="num">' + f(r.overlapM.y, 3) + ' m</td><td class="num">' + f(r.overlapM.y / VXPT.FT, 2) + ' ft</td></tr>';
     if (!seams) seams = '<tr><td colspan="5" class="muted">Single projector, no blend seams.</td></tr>';
-    document.getElementById('report').innerHTML =
+    document.getElementById('report').innerHTML = '<div class="rgrid"><section>' +
       '<h3>1. Content to deliver (one file per projector)</h3>' +
       '<table><thead><tr><th>Projector</th><th class="num">Content (px)</th><th class="num">Raster (px)</th><th class="num">Masked (px)</th>' +
       (showX ? '<th class="num">Overlap X (px)</th>' : '') + (showY ? '<th class="num">Overlap Y (px)</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
-      '<h3>2. Projector position on the canvas (x, y from canvas top-left)</h3>' +
+      '</section><section><h3>2. Projector position on the canvas (x, y from canvas top-left)</h3>' +
       '<table><thead><tr><th>Projector</th><th class="num">Top-left (px)</th><th class="num">Center (px)</th><th class="num">Bottom-right (px)</th><th class="num">Top-left (m)</th><th class="num">Center (m)</th></tr></thead><tbody>' + pos + '</tbody></table>' +
-      '<h3>3. Blend seams</h3><table><thead><tr><th>Seam</th><th class="num">Overlap (px)</th><th class="num">% of projector raster</th><th class="num">Physical (m)</th><th class="num">Physical (ft)</th></tr></thead><tbody>' + seams + '</tbody></table>' +
-      '<h3>4. Full canvas</h3><table><tbody>' +
+      '</section><section><h3>3. Blend seams</h3><table><thead><tr><th>Seam</th><th class="num">Overlap (px)</th><th class="num">% of projector raster</th><th class="num">Physical (m)</th><th class="num">Physical (ft)</th></tr></thead><tbody>' + seams + '</tbody></table>' +
+      '</section><section><h3>4. Full canvas</h3><table><tbody>' +
       '<tr class="hl"><td>Canvas resolution</td><td class="num">' + px(r.canvas.w) + ' × ' + px(r.canvas.h) + ' px</td></tr>' +
       (r.throw.trNeeded ? '<tr class="hl"><td>Throw ratio</td><td class="num">' + f(r.throw.trNeeded, 2) + ' : 1 <span style="font-size:12px;font-weight:500">at ' + f(i.throwD, 2) + ' m</span></td></tr>' : '') +
       '<tr><td>Pixel density</td><td class="num">' + f(r.density.pxPerM, 1) + ' px/m · ' + f(r.density.pxPerFt, 1) + ' px/ft</td></tr>' +
       '<tr><td>Physical size</td><td class="num">' + f(i.screenW, 2) + ' × ' + f(i.screenH, 2) + ' m · ' + ft(i.screenW) + ' × ' + ft(i.screenH) + '</td></tr>' +
-      '</tbody></table>' +
+      '</tbody></table>' + '</section></div>' +
       '<p class="hint">L / R / T / B = overlap with the left, right, top and bottom neighbour; percentages are in the blend seams table. Content resolution is the part of each projector\'s raster that lands on the screen. Overlap % is relative to the projector raster on that axis. Masked pixels fall off the screen and should be black.</p>';
   }
 
-  function slices(i, r) {
-    var rows = '', k = 0;
-    for (var row = 0; row < i.rows; row++) for (var col = 0; col < i.cols; col++, k++) {
-      var tx = r.x.tiles[col], ty = r.y.tiles[row];
-      rows += '<tr><td><span class="swatch" style="background:' + COLORS[k % COLORS.length] + '"></span>P' + (k + 1) + ' (row ' + (row + 1) + ', col ' + (col + 1) + ')</td>' +
-        '<td>' + tx.canvasFrom + '–' + tx.canvasTo + '</td><td>' + ty.canvasFrom + '–' + ty.canvasTo + '</td>' +
-        '<td>' + tx.rasterFrom + '–' + tx.rasterTo + '</td><td>' + ty.rasterFrom + '–' + ty.rasterTo + '</td>' +
-        '<td>' + tx.used + ' × ' + ty.used + '</td></tr>';
-    }
-    document.getElementById('slices').innerHTML = '<thead><tr><th>Projector</th><th>Canvas X (px)</th><th>Canvas Y (px)</th><th>Raster cols used</th><th>Raster rows used</th><th>Active px</th></tr></thead><tbody>' + rows + '</tbody>';
-  }
 
   // Overlap % is of the projector raster as it lands on screen; px stays the source of truth.
   function rasterOnScreen() {
