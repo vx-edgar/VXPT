@@ -597,7 +597,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       { k: 'logoAvoid', t: 'check', l: 'Keep out of blend bands', d: true }]]
   ];
   var ptForm = document.getElementById('pt-form'), ptCanvas = document.getElementById('pt-canvas');
-  var ptVisible = false, ptLogo = null, LOGO_KEY = 'vxpt.logo.v1';
+  var ptDims = { w: 16, h: 9, k: 1 }, ptVisible = false, ptLogo = null, LOGO_KEY = 'vxpt.logo.v1';
   function setLogo(url, name, persist) {
     var img = new Image();
     img.onload = function () {
@@ -813,32 +813,45 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   function renderPattern() {
     var r = last.r, i = last.i, warn = document.getElementById('pt-warnings'), btns = ['pt-png', 'pt-slices'].map(function (id) { return document.getElementById(id); });
     var cfg = ptRead(); try { localStorage.setItem(PT_KEY, JSON.stringify(cfg)); } catch (e) {}
-    var msg = r.errors.length ? r.errors : (r.canvas.w > 16384 || r.canvas.h > 16384 || r.canvas.w * r.canvas.h > 268e6) ? ['Canvas ' + r.canvas.w + ' × ' + r.canvas.h + ' px is larger than a browser canvas can draw (16384 px per side).'] : [];
+    var msg = r.errors;
     warn.innerHTML = msg.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('');
     btns.forEach(function (b) { b.disabled = msg.length > 0; });
     if (msg.length) { document.getElementById('pt-info').textContent = ''; return; }
-    var resized = ptCanvas.width !== r.canvas.w || ptCanvas.height !== r.canvas.h;
-    ptCanvas.width = r.canvas.w; ptCanvas.height = r.canvas.h;
-    drawPattern(ptCanvas.getContext('2d'), r.canvas.w, r.canvas.h, cfg, i, r);
+    // Big canvases are previewed downscaled; exports always re-render at full resolution.
+    var W = r.canvas.w, H = r.canvas.h, k = Math.min(1, 8192 / W, 8192 / H, Math.sqrt(2.5e7 / (W * H)));
+    var resized = ptDims.w !== W || ptDims.h !== H || ptDims.k !== k;
+    ptDims = { w: W, h: H, k: k };
+    ptCanvas.width = Math.max(1, Math.round(W * k)); ptCanvas.height = Math.max(1, Math.round(H * k));
+    var pctx = ptCanvas.getContext('2d'); pctx.setTransform(k, 0, 0, k, 0, 0);
+    drawPattern(pctx, W, H, cfg, i, r);
     if (resized || !ptCanvas.style.width) applyZoom();
-    document.getElementById('pt-info').textContent = 'Canvas ' + r.canvas.w + ' × ' + r.canvas.h + ' px · ' + f(r.density.pxPerM, 1) + ' px/m';
+    document.getElementById('pt-info').textContent = 'Canvas ' + W + ' × ' + H + ' px · ' + f(r.density.pxPerM, 1) + ' px/m' + (k < 1 ? ' · preview at ' + Math.round(k * 100) + '% resolution' : '');
   }
 
   function download(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000); }
   function projName() { var e = document.getElementById('tb-project'); return e ? e.value.trim() : ''; }
   function baseName() { return (projName().replace(/[^\w.-]+/g, '_') || 'VXPT') + '_' + last.i.screenW + 'x' + last.i.screenH + 'm'; }
+  // Renders any rectangle of the canvas at full resolution (translate + clip), so export works at any canvas size.
+  function renderRect(x0, y0, w, h, cb) {
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h; var cx = cv.getContext('2d'); cx.translate(-x0, -y0);
+    drawPattern(cx, last.r.canvas.w, last.r.canvas.h, ptRead(), last.i, last.r); cv.toBlob(cb, 'image/png');
+  }
+  function runJobs(jobs) { (function next() { var j = jobs.shift(); if (!j) return; renderRect(j.x, j.y, j.w, j.h, function (b) { download(b, j.name); setTimeout(next, 450); }); })(); }
   document.getElementById('pt-png').onclick = function () {
-    ptCanvas.toBlob(function (b) { download(b, baseName() + '_testpattern_' + ptCanvas.width + 'x' + ptCanvas.height + '.png'); }, 'image/png');
+    var W = last.r.canvas.w, H = last.r.canvas.h, nx = Math.ceil(W / 8192), ny = Math.ceil(H / 8192), TW = Math.ceil(W / nx), TH = Math.ceil(H / ny), jobs = [];
+    for (var ty = 0; ty < ny; ty++) for (var tx = 0; tx < nx; tx++) { // equal-sized parts, no thin slivers
+      var x = tx * TW, y = ty * TH, w = Math.min(TW, W - x), h = Math.min(TH, H - y);
+      jobs.push({ x: x, y: y, w: w, h: h, name: baseName() + '_testpattern_' + W + 'x' + H + (nx * ny > 1 ? '_part' + (ty * nx + tx + 1) + 'of' + nx * ny + '_x' + x + '_y' + y : '') + '.png' });
+    }
+    runJobs(jobs);
   };
   document.getElementById('pt-slices').onclick = function () {
     var r = last.r, i = last.i, jobs = [], k = 0;
-    for (var row = 0; row < i.rows; row++) for (var col = 0; col < i.cols; col++, k++) jobs.push({ n: k + 1, row: row, col: col, tx: r.x.tiles[col], ty: r.y.tiles[row] });
-    (function next() {
-      var j = jobs.shift(); if (!j) return;
-      var w = j.tx.canvasTo - j.tx.canvasFrom + 1, h = j.ty.canvasTo - j.ty.canvasFrom + 1, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-      cv.getContext('2d').drawImage(ptCanvas, j.tx.canvasFrom, j.ty.canvasFrom, w, h, 0, 0, w, h);
-      cv.toBlob(function (b) { download(b, baseName() + '_P' + j.n + '_r' + (j.row + 1) + 'c' + (j.col + 1) + '_' + w + 'x' + h + '.png'); setTimeout(next, 400); }, 'image/png');
-    })();
+    for (var row = 0; row < i.rows; row++) for (var col = 0; col < i.cols; col++, k++) {
+      var tx = r.x.tiles[col], ty = r.y.tiles[row], w = tx.canvasTo - tx.canvasFrom + 1, h = ty.canvasTo - ty.canvasFrom + 1;
+      jobs.push({ x: tx.canvasFrom, y: ty.canvasFrom, w: w, h: h, name: baseName() + '_P' + (k + 1) + '_r' + (row + 1) + 'c' + (col + 1) + '_' + w + 'x' + h + '.png' });
+    }
+    runJobs(jobs);
   };
   document.getElementById('pt-reset').onclick = function () { ptSet({}); ptVis(); renderPattern(); };
   ptForm.addEventListener('input', function () { ptVis(); renderPattern(); });
@@ -849,11 +862,11 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   var ptView = document.getElementById('pt-view'), ptZoom = 'fit';
   try { var zs = JSON.parse(localStorage.getItem(ZK)); if (zs === 'fit' || typeof zs === 'number') ptZoom = zs; } catch (e) {}
   function zoomNow() {
-    var cw = ptCanvas.width, ch = ptCanvas.height;
+    var cw = ptDims.w, ch = ptDims.h;
     return ptZoom === 'fit' ? Math.min((ptView.clientWidth - 2) / cw, (ptView.clientHeight || 1e9) / ch, ptView.clientWidth ? 1e9 : 1) : ptZoom;
   }
   function applyZoom(anchor) {
-    var cw = ptCanvas.width, ch = ptCanvas.height, fitH = Math.max(120, window.innerHeight - 250);
+    var cw = ptDims.w, ch = ptDims.h, fitH = Math.max(120, window.innerHeight - 250);
     var z = ptZoom === 'fit' ? Math.min((ptView.clientWidth - 2) / cw, fitH / ch) : ptZoom;
     var old = { w: ptCanvas.clientWidth, h: ptCanvas.clientHeight, sx: ptView.scrollLeft, sy: ptView.scrollTop, vw: ptView.clientWidth, vh: ptView.clientHeight };
     ptCanvas.style.width = Math.max(1, Math.round(cw * z)) + 'px'; ptCanvas.style.height = Math.max(1, Math.round(ch * z)) + 'px';
