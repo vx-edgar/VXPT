@@ -658,6 +658,14 @@ if (typeof module !== 'undefined') module.exports = VXPT;
         '<td class="num">' + ovl(col > 0, i.overlapX, r.raster.rx) + '</td><td class="num">' + ovl(col < n - 1, i.overlapX, r.raster.rx) + '</td>' +
         '<td class="num">' + ovl(row > 0, i.overlapY, r.raster.ry) + '</td><td class="num">' + ovl(row < m - 1, i.overlapY, r.raster.ry) + '</td></tr>';
     }
+    // Position on the canvas: px from the canvas top-left (same numbers as the test pattern), plus metres.
+    var pos = '', kk = 0, mm = function (v) { return f(v / r.density.pxPerM, 2); };
+    for (var pr = 0; pr < m; pr++) for (var pc = 0; pc < n; pc++, kk++) {
+      var ux = r.x.tiles[pc], uy = r.y.tiles[pr], pw = ux.canvasTo - ux.canvasFrom + 1, ph = uy.canvasTo - uy.canvasFrom + 1, cxp = Math.round(ux.canvasFrom + pw / 2), cyp = Math.round(uy.canvasFrom + ph / 2);
+      pos += '<tr><td><span class="swatch" style="background:' + COLORS[kk % COLORS.length] + '"></span>P' + (kk + 1) + '</td>' +
+        '<td class="num">' + px(ux.canvasFrom) + ', ' + px(uy.canvasFrom) + '</td><td class="num">' + px(cxp) + ', ' + px(cyp) + '</td><td class="num">' + px(ux.canvasTo + 1) + ', ' + px(uy.canvasTo + 1) + '</td>' +
+        '<td class="num">' + mm(ux.canvasFrom) + ', ' + mm(uy.canvasFrom) + '</td><td class="num">' + mm(cxp) + ', ' + mm(cyp) + '</td></tr>';
+    }
     var seams = '';
     for (var c = 1; c < n; c++) seams += '<tr><td>Column ' + c + ' | ' + (c + 1) + '</td><td class="num">' + px(i.overlapX) + ' px</td><td class="num">' + f(r.overlapPct.x, 1) + '%</td><td class="num">' + f(r.overlapM.x, 3) + ' m</td><td class="num">' + f(r.overlapM.x / VXPT.FT, 2) + ' ft</td></tr>';
     for (var q = 1; q < m; q++) seams += '<tr><td>Row ' + q + ' | ' + (q + 1) + '</td><td class="num">' + px(i.overlapY) + ' px</td><td class="num">' + f(r.overlapPct.y, 1) + '%</td><td class="num">' + f(r.overlapM.y, 3) + ' m</td><td class="num">' + f(r.overlapM.y / VXPT.FT, 2) + ' ft</td></tr>';
@@ -666,8 +674,10 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       '<h3>1. Content to deliver (one file per projector)</h3>' +
       '<table><thead><tr><th>Projector</th><th class="num">Content resolution (px)</th><th class="num">Projector raster (px)</th><th class="num">Masked off screen (px)</th>' +
       '<th class="num">Overlap left</th><th class="num">Overlap right</th><th class="num">Overlap top</th><th class="num">Overlap bottom</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-      '<h3>2. Blend seams</h3><table><thead><tr><th>Seam</th><th class="num">Overlap (px)</th><th class="num">% of projector raster</th><th class="num">Physical (m)</th><th class="num">Physical (ft)</th></tr></thead><tbody>' + seams + '</tbody></table>' +
-      '<h3>3. Full canvas</h3><table><tbody>' +
+      '<h3>2. Projector position on the canvas (x, y from canvas top-left)</h3>' +
+      '<table><thead><tr><th>Projector</th><th class="num">Top-left (px)</th><th class="num">Center (px)</th><th class="num">Bottom-right (px)</th><th class="num">Top-left (m)</th><th class="num">Center (m)</th></tr></thead><tbody>' + pos + '</tbody></table>' +
+      '<h3>3. Blend seams</h3><table><thead><tr><th>Seam</th><th class="num">Overlap (px)</th><th class="num">% of projector raster</th><th class="num">Physical (m)</th><th class="num">Physical (ft)</th></tr></thead><tbody>' + seams + '</tbody></table>' +
+      '<h3>4. Full canvas</h3><table><tbody>' +
       '<tr class="hl"><td>Canvas resolution</td><td class="num">' + px(r.canvas.w) + ' × ' + px(r.canvas.h) + ' px</td></tr>' +
       (r.throw.trNeeded ? '<tr class="hl"><td>Throw ratio</td><td class="num">' + f(r.throw.trNeeded, 2) + ' : 1 <span style="font-size:12px;font-weight:500">at ' + f(i.throwD, 2) + ' m</span></td></tr>' : '') +
       '<tr><td>Pixel density</td><td class="num">' + f(r.density.pxPerM, 1) + ' px/m · ' + f(r.density.pxPerFt, 1) + ' px/ft</td></tr>' +
