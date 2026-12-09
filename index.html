@@ -113,7 +113,7 @@
   th { color: var(--muted); font-weight: 500; font-size: 11px; }
   .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: middle; }
   .report h3 { margin: 14px 0 6px; font: 700 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
-  .report td.num, .report th.num { text-align: right; }
+  .report td.num, .report th.num { text-align: right; white-space: nowrap; }
   .report .total td { font-weight: 600; border-top: 2px solid var(--line); }
   .report tr.hl td { background: var(--hl-bg); color: var(--hl-fg); font-size: 17px; font-weight: 700; border-top: 1px solid var(--hl); border-bottom: 1px solid var(--hl); }
   .report .muted { color: var(--muted); }
@@ -658,13 +658,13 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     var k = 0, rows = '', n = i.cols, m = i.rows, px = function (v) { return f(v, 0); };
     for (var row = 0; row < m; row++) for (var col = 0; col < n; col++, k++) {
       var tx = r.x.tiles[col], ty = r.y.tiles[row];
-      var ovl = function (has, o, dim) { return has ? px(o) + ' px · ' + f(o / dim * 100, 1) + '%' : '<span class="muted">none</span>'; };
+      var ov = function (pairs) { var p = pairs.filter(function (q) { return q[0]; }).map(function (q) { return q[1] + ' ' + px(q[2]); }); return p.length ? p.join(' · ') : '<span class="muted">—</span>'; };
       rows += '<tr><td><span class="swatch" style="background:' + COLORS[k % COLORS.length] + '"></span>P' + (k + 1) + '</td>' +
         '<td class="num"><b>' + px(tx.used) + ' × ' + px(ty.used) + '</b></td>' +
         '<td class="num">' + px(r.raster.rx) + ' × ' + px(r.raster.ry) + '</td>' +
         '<td class="num">' + px(r.raster.rx - tx.used) + ' × ' + px(r.raster.ry - ty.used) + '</td>' +
-        '<td class="num">' + ovl(col > 0, i.overlapX, r.raster.rx) + '</td><td class="num">' + ovl(col < n - 1, i.overlapX, r.raster.rx) + '</td>' +
-        '<td class="num">' + ovl(row > 0, i.overlapY, r.raster.ry) + '</td><td class="num">' + ovl(row < m - 1, i.overlapY, r.raster.ry) + '</td></tr>';
+        '<td class="num">' + ov([[col > 0, 'L', i.overlapX], [col < n - 1, 'R', i.overlapX]]) + '</td>' +
+        '<td class="num">' + ov([[row > 0, 'T', i.overlapY], [row < m - 1, 'B', i.overlapY]]) + '</td></tr>';
     }
     // Position on the canvas: px from the canvas top-left (same numbers as the test pattern), plus metres.
     var pos = '', kk = 0, mm = function (v) { return f(v / r.density.pxPerM, 2); };
@@ -680,8 +680,8 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     if (!seams) seams = '<tr><td colspan="5" class="muted">Single projector, no blend seams.</td></tr>';
     document.getElementById('report').innerHTML =
       '<h3>1. Content to deliver (one file per projector)</h3>' +
-      '<table><thead><tr><th>Projector</th><th class="num">Content resolution (px)</th><th class="num">Projector raster (px)</th><th class="num">Masked off screen (px)</th>' +
-      '<th class="num">Overlap left</th><th class="num">Overlap right</th><th class="num">Overlap top</th><th class="num">Overlap bottom</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<table><thead><tr><th>Projector</th><th class="num">Content (px)</th><th class="num">Raster (px)</th><th class="num">Masked (px)</th>' +
+      '<th class="num">Overlap X (px)</th><th class="num">Overlap Y (px)</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       '<h3>2. Projector position on the canvas (x, y from canvas top-left)</h3>' +
       '<table><thead><tr><th>Projector</th><th class="num">Top-left (px)</th><th class="num">Center (px)</th><th class="num">Bottom-right (px)</th><th class="num">Top-left (m)</th><th class="num">Center (m)</th></tr></thead><tbody>' + pos + '</tbody></table>' +
       '<h3>3. Blend seams</h3><table><thead><tr><th>Seam</th><th class="num">Overlap (px)</th><th class="num">% of projector raster</th><th class="num">Physical (m)</th><th class="num">Physical (ft)</th></tr></thead><tbody>' + seams + '</tbody></table>' +
@@ -691,7 +691,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       '<tr><td>Pixel density</td><td class="num">' + f(r.density.pxPerM, 1) + ' px/m · ' + f(r.density.pxPerFt, 1) + ' px/ft</td></tr>' +
       '<tr><td>Physical size</td><td class="num">' + f(i.screenW, 2) + ' × ' + f(i.screenH, 2) + ' m · ' + ft(i.screenW) + ' × ' + ft(i.screenH) + '</td></tr>' +
       '</tbody></table>' +
-      '<p class="hint">Content resolution is the part of each projector\'s raster that lands on the screen. Overlap % is relative to the projector raster on that axis. Masked pixels fall off the screen and should be black.</p>';
+      '<p class="hint">L / R / T / B = overlap with the left, right, top and bottom neighbour; percentages are in the blend seams table. Content resolution is the part of each projector\'s raster that lands on the screen. Overlap % is relative to the projector raster on that axis. Masked pixels fall off the screen and should be black.</p>';
   }
 
   function slices(i, r) {
