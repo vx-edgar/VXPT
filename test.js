@@ -93,7 +93,7 @@ console.log('All VXPT engine checks passed.');
   assert.strictEqual(m.regions.length, 3);
   assert.ok(m.xml.includes('profile="2d"') && m.xml.includes('version="2.0"') && m.xml.includes('xResolution="5184" yResolution="1037"'));
   assert.ok(m.xml.includes('<region id="channel_2" x="0.31481481481"') && m.xml.includes('xSize="0.37037037037"'));
-  assert.ok(!m.xml.includes('geometryWarpFile'));
+  assert.ok(/<fileset region="channel_1">\s*<geometryWarpFile>\s*<path>warp_1.pfm<\/path>/.test(m.xml), 'WATCHOUT needs a geometryWarpFile per fileset');
   assert.ok(/<files>\s*<fileset region="channel_1">/.test(m.xml) && m.xml.indexOf('</files>') > m.xml.lastIndexOf('</fileset>'));
   const g = m.regions[2]; near((g.tx.canvasFrom + g.w) / rr.canvas.w, 1, 1e-9, 'last region reaches canvas edge');
 }
