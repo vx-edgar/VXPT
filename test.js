@@ -87,15 +87,13 @@ console.log('All VXPT engine checks passed.');
   assert.deepStrictEqual(rr.warnings, [], 'auto blend rounding must not warn: ' + JSON.stringify(rr.warnings));
 }
 
-// MPCDI: regions are fractions of the canvas; the three-projector job matches the worked example.
+// MPCDI: regions are fractions of the canvas; layout follows a blend-only file that WATCHOUT reads.
 {
   const rr = VXPT.compute(job), m = VXPT.mpcdiXml(job, rr, 'T', '2026-01-01 00:00:00');
   assert.strictEqual(m.regions.length, 3);
-  assert.ok(m.xml.includes('profile="2d"') && m.xml.includes('version="2.0"'));
-  assert.ok(m.xml.includes('<region id="P2" xResolution="1920" yResolution="1037" x="0.31481481"'));
+  assert.ok(m.xml.includes('profile="2d"') && m.xml.includes('version="2.0"') && m.xml.includes('xResolution="5184" yResolution="1037"'));
+  assert.ok(m.xml.includes('<region id="channel_2" x="0.31481481481"') && m.xml.includes('xSize="0.37037037037"'));
+  assert.ok(!m.xml.includes('geometryWarpFile'));
+  assert.ok(/<files>\s*<fileset region="channel_1">/.test(m.xml) && m.xml.indexOf('</files>') > m.xml.lastIndexOf('</fileset>'));
   const g = m.regions[2]; near((g.tx.canvasFrom + g.w) / rr.canvas.w, 1, 1e-9, 'last region reaches canvas edge');
-}
-{ // fileset must sit inside <files> (WATCHOUT: "missing field `fileset`" otherwise)
-  const m = VXPT.mpcdiXml(job, VXPT.compute(job), 'T', 'd').xml;
-  assert.ok(/<files>\s*<fileset region="P1">/.test(m) && m.indexOf('</files>') > m.lastIndexOf('</fileset>'));
 }

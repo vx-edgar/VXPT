@@ -475,29 +475,27 @@ var VXPT = (function () {
     return out;
   }
 
-  // MPCDI v2.0, 2D Media profile (geometry level 1). One region per projector in a shared buffer;
-  // region x/y/xsize/ysize are fractions of the canvas, xResolution/yResolution the projector's content pixels.
+  // MPCDI v2.0, 2D Media profile, modelled on a blend-only file that WATCHOUT reads: one region per projector in a shared
+  // buffer; region x/y/xSize/ySize are fractions of the canvas, xResolution/yResolution the projector's content pixels.
+  // Alpha maps hold linear-light weights (gammaEmbedded 1.0); the encode gamma 2.2 is applied by the player.
   function mpcdiXml(i, r, name, dateStr) {
     var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
     var W = r.canvas.w, H = r.canvas.h, regions = [], k = 0, row, col;
     for (row = 0; row < i.rows; row++) for (col = 0; col < i.cols; col++, k++) {
       var tx = r.x.tiles[col], ty = r.y.tiles[row];
-      regions.push({ id: 'P' + (k + 1), tx: tx, ty: ty, w: tx.canvasTo - tx.canvasFrom + 1, h: ty.canvasTo - ty.canvasFrom + 1,
-        alpha: 'alpha_P' + (k + 1) + '.png', warp: 'warp_P' + (k + 1) + '.pfm' });
+      regions.push({ id: 'channel_' + (k + 1), tx: tx, ty: ty, w: tx.canvasTo - tx.canvasFrom + 1, h: ty.canvasTo - ty.canvasFrom + 1, alpha: 'alpha_' + (k + 1) + '.png' });
     }
-    var f6 = function (v) { return Number(v.toFixed(8)); };
+    var f = function (v) { return Number(v.toFixed(11)); };
     var x = ['<?xml version="1.0" encoding="utf-8"?>',
-      '<MPCDI profile="2d" geometry="1" color="1" date="' + esc(dateStr) + '" version="2.0">',
-      '  <display>', '    <buffer id="' + esc(name) + '">'];
+      '<MPCDI profile="2d" geometry="2" color="4" date="' + esc(dateStr) + '" version="2.0" >',
+      '  <display>', '    <buffer id="' + esc(name) + '" xResolution="' + W + '" yResolution="' + H + '" >'];
     regions.forEach(function (g) {
-      x.push('      <region id="' + g.id + '" xResolution="' + g.w + '" yResolution="' + g.h + '" x="' + f6(g.tx.canvasFrom / W) + '" y="' + f6(g.ty.canvasFrom / H) + '" xsize="' + f6(g.w / W) + '" ysize="' + f6(g.h / H) + '"/>');
+      x.push('      <region id="' + g.id + '" x="' + f(g.tx.canvasFrom / W) + '" y="' + f(g.ty.canvasFrom / H) + '" xSize="' + f(g.w / W) + '" ySize="' + f(g.h / H) + '" xResolution="' + g.w + '" yResolution="' + g.h + '" >',
+        '        <color>', '          <decode type="gamma" gamma="1.0" />', '          <encode type="gamma" gamma="2.2" />', '        </color>', '      </region>');
     });
     x.push('    </buffer>', '  </display>', '  <files>');
     regions.forEach(function (g) {
-      x.push('    <fileset region="' + g.id + '">',
-        '      <geometryWarpFile>', '        <path>' + g.warp + '</path>', '        <interpolation>linear</interpolation>', '      </geometryWarpFile>',
-        '      <alphaMap>', '        <path>' + g.alpha + '</path>', '        <bitDepth>16</bitDepth>', '        <componentDepth>1</componentDepth>', '        <gammaEmbedded>2.2</gammaEmbedded>', '      </alphaMap>',
-        '    </fileset>');
+      x.push('    <fileset region="' + g.id + '">', '      <alphaMap>', '        <path>' + g.alpha + '</path>', '        <bitDepth>8</bitDepth>', '        <componentDepth>3</componentDepth>', '        <gammaEmbedded>1.0</gammaEmbedded>', '      </alphaMap>', '    </fileset>');
     });
     x.push('  </files>', '</MPCDI>', '');
     return { xml: x.join('\n'), regions: regions };
@@ -1243,7 +1241,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   })();
 
-  // MPCDI export: zip of mpcdi.xml + one 16-bit alpha (blend) PNG and one identity warp PFM per projector.
+  // MPCDI export: zip of mpcdi.xml + one 8-bit RGB alpha (blend) PNG per projector; blend only, no warp.
   function zipStore(files) {
     var enc = new TextEncoder(), parts = [], cd = [], off = 0, le = function (n, b) { var a = []; for (var q = 0; q < b; q++) a.push(n >>> (8 * q) & 255); return a; };
     files.forEach(function (f) {
@@ -1257,13 +1255,12 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     return new Blob(parts, { type: 'application/zip' });
   }
   function deflateZlib(bytes) { var cs = new CompressionStream('deflate'), w = cs.writable.getWriter(); w.write(bytes); w.close(); return new Response(cs.readable).arrayBuffer().then(function (a) { return new Uint8Array(a); }); }
-  function gray16Png(w, h, vals) {
-    var raw = new Uint8Array(h * (1 + 2 * w)), p = 0;
-    for (var y = 0; y < h; y++) { raw[p++] = 0; for (var x = 0; x < w; x++) { var v = vals[y * w + x]; raw[p++] = v >> 8; raw[p++] = v & 255; } }
+  function rgb8Png(w, h, vals) {
+    var raw = new Uint8Array(h * (1 + 3 * w)), p = 0;
+    for (var y = 0; y < h; y++) { raw[p++] = 0; for (var x = 0; x < w; x++) { var v = vals[y * w + x]; raw[p++] = v; raw[p++] = v; raw[p++] = v; } }
     return deflateZlib(raw).then(function (z) {
-      var ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer); dv.setUint32(0, w); dv.setUint32(4, h); ihdr[8] = 16; ihdr[9] = 0;
-      var sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), out = [sig, pngChunk('IHDR', ihdr), pngChunk('IDAT', z), pngChunk('IEND', new Uint8Array(0))];
-      return out;
+      var ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer); dv.setUint32(0, w); dv.setUint32(4, h); ihdr[8] = 8; ihdr[9] = 2;
+      return [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', ihdr), pngChunk('IDAT', z), pngChunk('IEND', new Uint8Array(0))];
     });
   }
   function bytesOf(parts) { return new Blob(parts).arrayBuffer().then(function (a) { return new Uint8Array(a); }); }
@@ -1274,11 +1271,6 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     if (next && next.canvasFrom <= t.canvasTo) { var b = t.canvasTo - next.canvasFrom + 1; if (p >= next.canvasFrom) wgt *= 1 - (p - next.canvasFrom + 0.5) / b; }
     return wgt;
   }
-  function identityPfm() {
-    var gw = 17, gh = 9, buf = new ArrayBuffer(gw * gh * 12), dv = new DataView(buf), q = 0;
-    for (var j = 0; j < gh; j++) for (var x = 0; x < gw; x++) { dv.setFloat32(q, x / (gw - 1), true); dv.setFloat32(q + 4, j / (gh - 1), true); dv.setFloat32(q + 8, 1, true); q += 12; }
-    return bytesOf([new TextEncoder().encode('PF\n' + gw + ' ' + gh + '\n-1.0\n'), new Uint8Array(buf)]);
-  }
   document.getElementById('mpcdi').onclick = function () {
     var i = last.i, r = last.r;
     if (r.errors.length) return alert('Fix the input errors before exporting.');
@@ -1288,10 +1280,10 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     var files = [{ name: 'mpcdi.xml', data: new TextEncoder().encode(m.xml) }];
     var xi = {}, yi = {}; r.x.tiles.forEach(function (t, n) { xi[t.canvasFrom] = n; }); r.y.tiles.forEach(function (t, n) { yi[t.canvasFrom] = n; });
     var jobs = m.regions.map(function (g) {
-      var xs = xi[g.tx.canvasFrom], ys = yi[g.ty.canvasFrom], vals = new Uint16Array(g.w * g.h), col = new Float64Array(g.w), y, x;
+      var xs = xi[g.tx.canvasFrom], ys = yi[g.ty.canvasFrom], vals = new Uint8Array(g.w * g.h), col = new Float64Array(g.w), y, x;
       for (x = 0; x < g.w; x++) col[x] = ramp(r.x.tiles, xs, g.tx.canvasFrom + x);
-      for (y = 0; y < g.h; y++) { var wy = ramp(r.y.tiles, ys, g.ty.canvasFrom + y); for (x = 0; x < g.w; x++) vals[y * g.w + x] = Math.round(Math.pow(Math.max(0, Math.min(1, col[x] * wy)), 1 / 2.2) * 65535); }
-      return gray16Png(g.w, g.h, vals).then(bytesOf).then(function (png) { files.push({ name: g.alpha, data: png }); return identityPfm(); }).then(function (pfm) { files.push({ name: g.warp, data: pfm }); });
+      for (y = 0; y < g.h; y++) { var wy = ramp(r.y.tiles, ys, g.ty.canvasFrom + y); for (x = 0; x < g.w; x++) vals[y * g.w + x] = Math.round(Math.max(0, Math.min(1, col[x] * wy)) * 255); }
+      return rgb8Png(g.w, g.h, vals).then(bytesOf).then(function (png) { files.push({ name: g.alpha, data: png }); });
     });
     Promise.all(jobs).then(function () { download(zipStore(files), (name.replace(/[^\w.-]+/g, '_')) + '.mpcdi'); }).catch(function (e) { alert('MPCDI export failed: ' + e.message); });
   };
