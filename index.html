@@ -50,6 +50,7 @@
   .report h3 { margin: 14px 0 6px; font-size: 13px; color: var(--accent); }
   .report td.num, .report th.num { text-align: right; }
   .report .total td { font-weight: 600; border-top: 2px solid var(--line); }
+  .report tr.hl td { background: rgba(245,179,1,.12); color: var(--accent); font-size: 18px; font-weight: 700; border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent); }
   .report .muted { color: var(--muted); }
   footer { color: var(--muted); font-size: 12px; margin-top: 18px; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } .views { grid-template-columns: 1fr; } }
@@ -318,7 +319,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       '<th class="num">Overlap left</th><th class="num">Overlap right</th><th class="num">Overlap top</th><th class="num">Overlap bottom</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       '<h3>2. Blend seams</h3><table><thead><tr><th>Seam</th><th class="num">Overlap (px)</th><th class="num">% of projector raster</th><th class="num">Physical (m)</th><th class="num">Physical (ft)</th></tr></thead><tbody>' + seams + '</tbody></table>' +
       '<h3>3. Full canvas</h3><table><tbody>' +
-      '<tr><td>Canvas resolution</td><td class="num"><b>' + px(r.canvas.w) + ' × ' + px(r.canvas.h) + ' px</b></td></tr>' +
+      '<tr class="hl"><td>Canvas resolution</td><td class="num">' + px(r.canvas.w) + ' × ' + px(r.canvas.h) + ' px</td></tr>' +
       '<tr><td>Pixel density</td><td class="num">' + f(r.density.pxPerM, 1) + ' px/m · ' + f(r.density.pxPerFt, 1) + ' px/ft</td></tr>' +
       '<tr><td>Physical size</td><td class="num">' + f(i.screenW, 2) + ' × ' + f(i.screenH, 2) + ' m · ' + ft(i.screenW) + ' × ' + ft(i.screenH) + '</td></tr>' +
       '</tbody></table>' +
