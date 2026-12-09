@@ -738,8 +738,10 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       var lines = [c.title, W + ' × ' + H + ' px', f(r.density.pxPerM, 1) + ' px/m · ' + f(r.density.pxPerFt, 1) + ' px/ft', f(i.screenW, 2) + ' × ' + f(i.screenH, 2) + ' m'].filter(Boolean);
       ctx.font = '600 ' + fs * 1.1 + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       var bw2 = Math.max.apply(null, lines.map(function (l) { return ctx.measureText(l).width; })) + fs * 1.6, bh = lines.length * fs * 1.5 + fs * 0.6;
-      ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(W / 2 - bw2 / 2, H / 2 - bh / 2, bw2, bh);
-      lines.forEach(function (l, n) { ctx.fillStyle = n === 0 && c.title ? '#f5b301' : '#fff'; ctx.fillText(l, W / 2, H / 2 - bh / 2 + fs * 0.3 + fs * 0.75 + n * fs * 1.5); });
+      // A centered logo takes the middle; the info block moves to the center of the upper half.
+      var icy = ptLogo && c.logoPos === 'mc' ? H / 4 : H / 2;
+      ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(W / 2 - bw2 / 2, icy - bh / 2, bw2, bh);
+      lines.forEach(function (l, n) { ctx.fillStyle = n === 0 && c.title ? '#f5b301' : '#fff'; ctx.fillText(l, W / 2, icy - bh / 2 + fs * 0.3 + fs * 0.75 + n * fs * 1.5); });
     }
   }
 
