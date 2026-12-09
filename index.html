@@ -65,7 +65,8 @@
   nav.tabs { display: flex; gap: 4px; padding: 0 20px; border-bottom: 1px solid var(--line); }
   nav.tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 14px; color: var(--muted); }
   nav.tabs button[aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); }
-  #pt-wrap canvas { width: 100%; height: auto; display: block; background: #000; border-radius: 4px; image-rendering: auto; }
+  #pt-view { overflow: auto; max-height: calc(100vh - 250px); background: #000; border-radius: 4px; border: 1px solid var(--line); }
+  #pt-wrap canvas { width: 100%; height: auto; display: block; max-width: none; background: #000; border-radius: 4px; image-rendering: auto; }
   #pt-wrap .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
   #pt-wrap .bar .info { color: var(--muted); margin-right: auto; font-variant-numeric: tabular-nums; }
   input[type=color] { padding: 0; height: 28px; }
@@ -161,7 +162,15 @@
       <button type="button" id="pt-slices">Export per-projector PNGs</button>
       <button type="button" id="pt-reset">Reset pattern</button>
     </div>
-    <canvas id="pt-canvas" width="16" height="9" aria-label="Test pattern preview"></canvas>
+    <div class="bar zoombar">
+      <button type="button" id="pt-zout" aria-label="Zoom out">&minus;</button>
+      <span id="pt-zlabel" style="min-width:5.5em;text-align:center;font-variant-numeric:tabular-nums">Fit</span>
+      <button type="button" id="pt-zin" aria-label="Zoom in">+</button>
+      <button type="button" id="pt-zfit">Fit</button>
+      <button type="button" id="pt-z100">Actual pixels (100%)</button>
+      <span class="muted" style="color:var(--muted);font-size:12px">Ctrl + scroll to zoom</span>
+    </div>
+    <div id="pt-view"><canvas id="pt-canvas" width="16" height="9" aria-label="Test pattern preview"></canvas></div>
     <footer>The pattern is drawn at the exact canvas resolution from the Calculator tab. Per-projector PNGs are the content crops (content resolution), ready to load on each output.</footer>
   </section>
 </main>
@@ -713,8 +722,10 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     warn.innerHTML = msg.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('');
     btns.forEach(function (b) { b.disabled = msg.length > 0; });
     if (msg.length) { document.getElementById('pt-info').textContent = ''; return; }
+    var resized = ptCanvas.width !== r.canvas.w || ptCanvas.height !== r.canvas.h;
     ptCanvas.width = r.canvas.w; ptCanvas.height = r.canvas.h;
     drawPattern(ptCanvas.getContext('2d'), r.canvas.w, r.canvas.h, cfg, i, r);
+    if (resized || !ptCanvas.style.width) applyZoom();
     document.getElementById('pt-info').textContent = 'Canvas ' + r.canvas.w + ' × ' + r.canvas.h + ' px · ' + f(r.density.pxPerM, 1) + ' px/m';
   }
 
@@ -736,11 +747,50 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   document.getElementById('pt-reset').onclick = function () { ptSet({}); renderPattern(); };
   ptForm.addEventListener('input', renderPattern);
 
+
+  // ---------- preview zoom ----------
+  var ZK = 'vxpt.zoom.v1', ZSTEPS = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8];
+  var ptView = document.getElementById('pt-view'), ptZoom = 'fit';
+  try { var zs = JSON.parse(localStorage.getItem(ZK)); if (zs === 'fit' || typeof zs === 'number') ptZoom = zs; } catch (e) {}
+  function zoomNow() {
+    var cw = ptCanvas.width, ch = ptCanvas.height;
+    return ptZoom === 'fit' ? Math.min((ptView.clientWidth - 2) / cw, (ptView.clientHeight || 1e9) / ch, ptView.clientWidth ? 1e9 : 1) : ptZoom;
+  }
+  function applyZoom(anchor) {
+    var cw = ptCanvas.width, ch = ptCanvas.height, fitH = Math.max(120, window.innerHeight - 250);
+    var z = ptZoom === 'fit' ? Math.min((ptView.clientWidth - 2) / cw, fitH / ch) : ptZoom;
+    var old = { w: ptCanvas.clientWidth, h: ptCanvas.clientHeight, sx: ptView.scrollLeft, sy: ptView.scrollTop, vw: ptView.clientWidth, vh: ptView.clientHeight };
+    ptCanvas.style.width = Math.max(1, Math.round(cw * z)) + 'px'; ptCanvas.style.height = Math.max(1, Math.round(ch * z)) + 'px';
+    ptCanvas.style.imageRendering = z > 1 ? 'pixelated' : 'auto';
+    document.getElementById('pt-zlabel').textContent = (ptZoom === 'fit' ? 'Fit · ' : '') + Math.round(z * 100) + '%';
+    if (old.w) { // keep what was at the anchor (default: view center) under it
+      var ax = anchor ? anchor.x : old.vw / 2, ay = anchor ? anchor.y : old.vh / 2, k = ptCanvas.clientWidth / old.w;
+      ptView.scrollLeft = (old.sx + ax) * k - ax; ptView.scrollTop = (old.sy + ay) * k - ay;
+    }
+    try { localStorage.setItem(ZK, JSON.stringify(ptZoom)); } catch (e) {}
+    return z;
+  }
+  function zoomBy(dir, anchor) {
+    var z = zoomNow(), next;
+    if (dir > 0) next = ZSTEPS.filter(function (v) { return v > z * 1.001; })[0] || ZSTEPS[ZSTEPS.length - 1];
+    else next = ZSTEPS.filter(function (v) { return v < z * 0.999; }).pop() || ZSTEPS[0];
+    ptZoom = next; applyZoom(anchor);
+  }
+  document.getElementById('pt-zin').onclick = function () { zoomBy(1); };
+  document.getElementById('pt-zout').onclick = function () { zoomBy(-1); };
+  document.getElementById('pt-zfit').onclick = function () { ptZoom = 'fit'; applyZoom(); };
+  document.getElementById('pt-z100').onclick = function () { ptZoom = 1; applyZoom(); };
+  ptView.addEventListener('wheel', function (e) {
+    if (!e.ctrlKey) return; e.preventDefault();
+    var rc = ptView.getBoundingClientRect(); zoomBy(e.deltaY < 0 ? 1 : -1, { x: e.clientX - rc.left, y: e.clientY - rc.top });
+  }, { passive: false });
+  window.addEventListener('resize', function () { if (ptVisible && ptZoom === 'fit') applyZoom(); });
+
   function showTab(name) {
     ptVisible = name === 'pattern';
     document.getElementById('tab-calc').hidden = ptVisible; document.getElementById('tab-pattern').hidden = !ptVisible;
     document.getElementById('tabbtn-calc').setAttribute('aria-selected', String(!ptVisible)); document.getElementById('tabbtn-pattern').setAttribute('aria-selected', String(ptVisible));
-    if (ptVisible) renderPattern();
+    if (ptVisible) { renderPattern(); applyZoom(); }
   }
   document.getElementById('tabbtn-calc').onclick = function () { showTab('calc'); };
   document.getElementById('tabbtn-pattern').onclick = function () { showTab('pattern'); };
