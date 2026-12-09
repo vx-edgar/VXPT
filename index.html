@@ -79,8 +79,8 @@
   .card .v { font: 600 19px var(--mono); margin-top: 8px; font-variant-numeric: tabular-nums; }
   .card .s { color: var(--muted); font: 11px var(--mono); margin-top: 3px; font-variant-numeric: tabular-nums; padding: 0 6px; }
   .card.hero { border-color: var(--hl); }
-  .cards.hero-row { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 10px; }
-  .cards.hero-row .card .v { font-size: 26px; margin-top: 12px; } .cards.hero-row .card .s { font-size: 12px; margin-bottom: 4px; }
+  .cards.hero-row { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 12px; }
+  .cards.hero-row .card .v { font-size: 23px; margin-top: 12px; } .cards.hero-row .card .s { font-size: 12px; margin-bottom: 4px; }
   .cards.small-row { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
   .cards.small-row .card { box-shadow: none; padding-bottom: 6px; }
   .cards.small-row .card .k { font-size: 10px; padding: 5px 6px 4px; border-bottom: 1px solid var(--line) !important; }
@@ -479,11 +479,11 @@ if (typeof module !== 'undefined') module.exports = VXPT;
         ? card('Throw ratio', f(r.throw.trNeeded, 2) + ' : 1', 'at ' + f(i.throwD, 2) + ' m · image ' + f(r.throw.nativeW, 2) + ' m wide', true)
         : card('Throw ratio', r.throw.hasLens ? f(i.trMin, 2) + '–' + f(i.trMax, 2) : '—', r.throw.hasLens ? 'lens range · enter a distance for the exact ratio' : 'enter a throw distance', true)) +
       card('Throw distance', i.throwD > 0 ? f(i.throwD, 2) + ' m' : r.throw.hasLens ? f(r.throw.min, 2) + '–' + f(r.throw.max, 2) + ' m' : '—',
-        i.throwD > 0 ? ft(i.throwD) + (r.throw.hasLens ? ' · lens reaches ' + f(r.throw.min, 1) + '–' + f(r.throw.max, 1) + ' m' : '') : r.throw.hasLens ? 'reach of the lens range' : 'lens to screen', true);
+        i.throwD > 0 ? ft(i.throwD) + (r.throw.hasLens ? ' · lens reaches ' + f(r.throw.min, 1) + '–' + f(r.throw.max, 1) + ' m' : '') : r.throw.hasLens ? 'reach of the lens range' : 'lens to screen', true) +
+      card('Brightness', f(r.brightness.ftl, 1) + ' ft-L', f(r.brightness.nits, 0) + ' nits · ' + f(r.brightness.lux, 0) + ' lux', true);
     document.getElementById('cards2').innerHTML =
       card('Pixel pitch', f(r.density.pitchMm, 2) + ' mm', 'pixels blend beyond ' + f(r.density.blendDistM, 1) + ' m') +
       card('Image per projector', f(r.image.w, 2) + ' × ' + f(r.image.h, 2) + ' m', ft(r.image.w) + ' × ' + ft(r.image.h)) +
-      card('Brightness', f(r.brightness.ftl, 1) + ' ft-L', f(r.brightness.nits, 0) + ' nits · ' + f(r.brightness.lux, 0) + ' lux') +
       card('Blend overlap', f(r.overlapM.x, 2) + ' m', i.overlapX + ' px' + (i.rows > 1 ? ' · Y ' + f(r.overlapM.y, 2) + ' m' : '')) +
       card('Light spilled', f(r.spill * 100, 1) + '%', 'off screen · cropped raster') +
       card('Full-raster alternative', r.colsNoCrop + ' columns', 'to fill the height with no crop');
