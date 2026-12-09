@@ -785,6 +785,16 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     var rc = ptView.getBoundingClientRect(); zoomBy(e.deltaY < 0 ? 1 : -1, { x: e.clientX - rc.left, y: e.clientY - rc.top });
   }, { passive: false });
   window.addEventListener('resize', function () { if (ptVisible && ptZoom === 'fit') applyZoom(); });
+  // Middle-button drag pans the preview.
+  var pan = null;
+  ptView.addEventListener('pointerdown', function (e) {
+    if (e.button !== 1) return; e.preventDefault();
+    pan = { x: e.clientX, y: e.clientY, sx: ptView.scrollLeft, sy: ptView.scrollTop }; ptView.setPointerCapture(e.pointerId); ptView.style.cursor = 'grabbing';
+  });
+  ptView.addEventListener('pointermove', function (e) { if (pan) { ptView.scrollLeft = pan.sx - (e.clientX - pan.x); ptView.scrollTop = pan.sy - (e.clientY - pan.y); } });
+  var endPan = function () { pan = null; ptView.style.cursor = ''; };
+  ptView.addEventListener('pointerup', endPan); ptView.addEventListener('pointercancel', endPan);
+  ptView.addEventListener('mousedown', function (e) { if (e.button === 1) e.preventDefault(); }); // no browser autoscroll
 
   function showTab(name) {
     ptVisible = name === 'pattern';
