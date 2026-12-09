@@ -42,4 +42,15 @@ const p = VXPT.compute({ ...job, portrait: true, cols: 6, overlapX: 180 });
 assert.deepStrictEqual(p.raster, { rx: 1200, ry: 1920 });
 near(p.throw.min, 1.2 * p.image.h, 1e-9, 'portrait throw uses image height');
 
+// Resolume export: one Screen per projector, slice geometry from the worked example.
+const xml = VXPT.resolumeXml(job, r, 'T & <1>', 1);
+assert.strictEqual((xml.match(/<Screen /g) || []).length, 3);
+assert.ok(xml.includes('<CurrentCompositionTextureSize width="5184" height="1037"/>'));
+assert.ok(xml.includes('name="T &amp; &lt;1&gt;"') && !xml.includes('T & <1>'));
+const p2 = xml.split('<Screen ')[2];
+assert.ok(/<InputRect orientation="0">\s*<v x="1632" y="0"\/>\s*<v x="3552" y="0"\/>\s*<v x="3552" y="1037"\/>\s*<v x="1632" y="1037"\/>/.test(p2), 'P2 input rect');
+assert.ok(/<OutputRect orientation="0">\s*<v x="0" y="81"\/>\s*<v x="1920" y="81"\/>\s*<v x="1920" y="1118"\/>\s*<v x="0" y="1118"\/>/.test(p2), 'P2 output rect');
+assert.ok(/width="1920" height="1200"/.test(p2), 'output device is the native raster');
+assert.strictEqual(new Set(xml.match(/uniqueId="\d+"/g)).size, 6, 'unique ids');
+
 console.log('All VXPT engine checks passed.');

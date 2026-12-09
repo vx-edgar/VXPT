@@ -69,6 +69,7 @@
   <p>Video projection calculator</p>
   <div class="actions">
     <button id="copy" type="button">Copy handoff</button>
+    <button id="xml" type="button">Export Resolume XML</button>
     <button id="print" type="button">Print / PDF</button>
     <button id="reset" type="button">Reset</button>
   </div>
@@ -206,7 +207,67 @@ var VXPT = (function () {
     };
   }
 
-  return { compute: compute, FT: FT };
+  // Resolume Arena advanced-output XML (preset form: Presets/Advanced Output/).
+  // Element and attribute names follow files written by Arena 7.27 as published in
+  // stoatworks-labs/negative-space (docs/resolume-export.md). shortcut: geometry only,
+  // no soft-edge params (no reference file with blending on); not round-tripped through
+  // a running Arena, so open it in Arena before trusting it on a show.
+  function resolumeXml(i, r, name, idBase) {
+    var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;'); };
+    var rect = function (x0, y0, x1, y1) { return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; };
+    var verts = function (pts, ind) { return pts.map(function (p) { return ind + '<v x="' + p[0] + '" y="' + p[1] + '"/>'; }).join('\n'); };
+    var base = idBase || 1800000000000, seq = 0, T = function (k) { return new Array(k + 1).join('\t'); };
+    var rx = r.raster.rx, ry = r.raster.ry, out = [], k = 0;
+    for (var row = 0; row < i.rows; row++) for (var col = 0; col < i.cols; col++, k++) {
+      var tx = r.x.tiles[col], ty = r.y.tiles[row], sn = esc((name + ' P' + (k + 1) + ' r' + (row + 1) + 'c' + (col + 1)).trim());
+      var inp = rect(tx.canvasFrom, ty.canvasFrom, tx.canvasTo + 1, ty.canvasTo + 1);        // share of the canvas
+      var outp = rect(tx.rasterFrom, ty.rasterFrom, tx.rasterTo + 1, ty.rasterTo + 1);        // where it sits in the raster
+      var full = rect(0, 0, rx, ry), bez = [];
+      for (var a = 0; a < 4; a++) for (var b = 0; b < 4; b++) bez.push([outp[0][0] + (outp[2][0] - outp[0][0]) * b / 3, outp[0][1] + (outp[2][1] - outp[0][1]) * a / 3]);
+      var ind = T(3);
+      out.push([
+        ind + '<Screen name="' + sn + '" uniqueId="' + (base + seq++) + '">',
+        T(4) + '<Params name="Params">',
+        T(5) + '<Param name="Name" T="STRING" default="" value="' + sn + '"/>',
+        T(5) + '<Param name="Enabled" T="BOOL" default="1" value="1"/>',
+        T(5) + '<Param name="Hidden" T="BOOL" default="0" value="0"/>',
+        T(4) + '</Params>',
+        T(4) + '<guides>', T(5) + '<ScreenGuide name="ScreenGuide" type="0"/>', T(5) + '<ScreenGuide name="ScreenGuide" type="1"/>', T(4) + '</guides>',
+        T(4) + '<layers>',
+        T(5) + '<Slice uniqueId="' + (base + seq++) + '">',
+        T(6) + '<Params name="Common">',
+        T(7) + '<Param name="Name" T="STRING" default="Layer" value="' + sn + '"/>',
+        T(7) + '<Param name="Enabled" T="BOOL" default="1" value="1"/>',
+        T(6) + '</Params>',
+        T(6) + '<Params name="Input">', T(7) + '<ParamChoice name="Input Source" default="0:1" value="0:1" storeChoices="0"/>', T(6) + '</Params>',
+        T(6) + '<Params name="Output">', T(7) + '<Param name="Flip" T="UINT8" default="0" value="0"/>', T(6) + '</Params>',
+        T(6) + '<InputRect orientation="0">', verts(inp, T(7)), T(6) + '</InputRect>',
+        T(6) + '<OutputRect orientation="0">', verts(outp, T(7)), T(6) + '</OutputRect>',
+        T(6) + '<Warper>',
+        T(7) + '<Params name="Warper">',
+        T(8) + '<ParamChoice name="Point Mode" default="PM_LINEAR" value="PM_LINEAR" storeChoices="0"/>',
+        T(8) + '<Param name="Flip" T="UINT8" default="0" value="0"/>',
+        T(7) + '</Params>',
+        T(7) + '<BezierWarper controlWidth="4" controlHeight="4">', T(8) + '<vertices>', verts(bez, T(9)), T(8) + '</vertices>', T(7) + '</BezierWarper>',
+        T(7) + '<Homography>', T(8) + '<src>', verts(outp, T(9)), T(8) + '</src>', T(8) + '<dst>', verts(outp, T(9)), T(8) + '</dst>', T(7) + '</Homography>',
+        T(6) + '</Warper>',
+        T(5) + '</Slice>',
+        T(4) + '</layers>',
+        T(4) + '<OutputDevice>',
+        T(5) + '<OutputDeviceVirtual name="' + sn + '" deviceId="Virtual' + sn + '" width="' + rx + '" height="' + ry + '"/>',
+        T(4) + '</OutputDevice>',
+        ind + '</Screen>'
+      ].join('\n'));
+    }
+    var pn = esc(name || 'VXPT');
+    return '<?xml version="1.0" encoding="utf-8"?>\n<XmlState name="' + pn + '">\n' +
+      '\t<versionInfo name="Resolume Arena" majorVersion="7" minorVersion="27" microVersion="0" revision="14395"/>\n' +
+      '\t<ScreenSetup name="ScreenSetup">\n\t\t<Params name="ScreenSetupParams"/>\n' +
+      '\t\t<CurrentCompositionTextureSize width="' + r.canvas.w + '" height="' + r.canvas.h + '"/>\n' +
+      '\t\t<screens>\n' + out.join('\n') + '\n\t\t</screens>\n\t</ScreenSetup>\n</XmlState>\n';
+  }
+
+  return { compute: compute, resolumeXml: resolumeXml, FT: FT };
 })();
 if (typeof module !== 'undefined') module.exports = VXPT;
 </script>
@@ -359,6 +420,16 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   document.getElementById('copy').onclick = function (e) {
     var b = e.target;
     navigator.clipboard.writeText(handoffText()).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy handoff'; }, 1500); });
+  };
+  document.getElementById('xml').onclick = function () {
+    var i = last.i, r = last.r;
+    if (r.errors.length) return alert('Fix the input errors before exporting.');
+    if (i.portrait) return alert('Resolume export does not support rotated (portrait) projectors yet.');
+    var name = 'VXPT ' + i.screenW + 'x' + i.screenH + 'm';
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([VXPT.resolumeXml(i, r, name, Date.now())], { type: 'application/xml' }));
+    a.download = name.replace(/[^\w.-]+/g, '_') + '_resolume_advanced_output.xml';
+    a.click(); URL.revokeObjectURL(a.href);
   };
   load(); render();
 })();

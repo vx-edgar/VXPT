@@ -12,4 +12,6 @@ Open `index.html` in any browser. No install, no internet needed. Copy that one 
 node test.js
 ```
 
+Export Resolume XML writes a preset for `Documents/Resolume Arena/Presets/Advanced Output/` (geometry only: one screen and slice per projector; set soft-edge widths in Arena from the report). Not yet tested in a running Arena.
+
 The tests check the engine against the worked example in the formula reference (20 × 4 m screen, three WUXGA projectors).
