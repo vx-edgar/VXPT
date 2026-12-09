@@ -343,7 +343,9 @@ var VXPT = (function () {
     var wp = i.imageW > 0 ? i.imageW : autoW, hp = wp / ar;
     var rho = rx / wp;
     var warnings = [];
-    if (wp < autoW - 1e-9) warnings.push('Image width ' + wp.toFixed(2) + ' m is too small: the array does not cover the screen (needs ' + autoW.toFixed(2) + ' m).');
+    // Overlap is a whole number of pixels, so allow the array to fall up to 1 px short of the screen edge.
+    var pxM = wp / rx, covW = wp * (n - (n - 1) * fx), covH = hp * (m - (m - 1) * fy);
+    if (covW < i.screenW - pxM - 1e-9 || covH < i.screenH - pxM - 1e-9) warnings.push('Image width ' + wp.toFixed(2) + ' m is too small: the array does not cover the screen (needs ' + autoW.toFixed(2) + ' m).');
 
     var X = axis(n, rx, ox, i.screenW, rho), Y = axis(m, ry, oy, i.screenH, rho);
     var coverW = wp * (n - (n - 1) * fx), coverH = hp * (m - (m - 1) * fy);

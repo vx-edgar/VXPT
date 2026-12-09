@@ -77,3 +77,12 @@ near(re.cover.w, 20, 0.01, 'array closes on the screen');
 assert.strictEqual(VXPT.autoBlend({ ...job, autoX: true, cols: 1 }).overlapX, job.overlapX);
 
 console.log('All VXPT engine checks passed.');
+
+// Regression: 45 x 17.85 m, 2 columns, auto blend (rounded to whole px) must not report a false "too small" warning.
+{
+  const j = { screenW: 45, screenH: 17.85, gain: 1, rx: 1920, ry: 1200, lumens: 20000, derate: 1, trMin: '', trMax: '',
+    portrait: false, cols: 2, rows: 1, autoX: true, autoY: false, overlapX: 0, overlapY: 0, imageW: '', throwD: 52 };
+  const ab = VXPT.autoBlend(j);
+  const rr = VXPT.compute(Object.assign({}, j, { overlapX: ab.overlapX, imageW: ab.imageW || '' }));
+  assert.deepStrictEqual(rr.warnings, [], 'auto blend rounding must not warn: ' + JSON.stringify(rr.warnings));
+}
