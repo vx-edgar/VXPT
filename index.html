@@ -645,7 +645,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     ['Rulers and text', [
       { k: 'ruler', t: 'check', l: 'Pixel ruler', d: true },
       { k: 'rulerStep', t: 'num', l: 'Ruler step (px)', d: 256, min: 1 },
-      { k: 'rulerStepM', t: 'num', l: 'Ruler step (m)', d: 2, min: 0.01 },
+      { k: 'rulerStepM', t: 'num', l: 'Ruler step (m)', d: 2, step: 0.5 },
       { k: 'textSize', t: 'num', l: 'Text size (px, 0 = auto)', d: 0, min: 0 },
       { k: 'info', t: 'check', l: 'Canvas info block', d: true },
       { k: 'title', t: 'text', l: 'Title', d: 'VXPT test pattern' }]],
@@ -656,7 +656,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       { k: 'gridScope', t: 'select', l: 'Grid applies to', d: 'canvas', o: [['canvas', 'Whole canvas'], ['projector', 'Each projector']] },
       { k: 'gridLabels', t: 'check', l: 'Label major lines', d: true },
       { k: 'gridSize', t: 'num', l: 'Spacing (px)', d: 100, min: 1 },
-      { k: 'gridSizeM', t: 'num', l: 'Spacing (m)', d: 1, min: 0.01 },
+      { k: 'gridSizeM', t: 'num', l: 'Spacing (m)', d: 1, step: 0.5 },
       { k: 'gridMajor', t: 'num', l: 'Major line every N', d: 5, min: 1 },
       { k: 'gridColor', t: 'color', l: 'Color', d: '#ffffff' },
       { k: 'gridAlpha', t: 'num', l: 'Opacity (%)', d: 35, min: 0, max: 100 },
@@ -706,7 +706,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       return '<details class="grp" open><summary>' + g[0] + '</summary>' + (g[0] === 'Logo' ? '<div><input type="file" id="pt-logo-file" accept="image/*,.svg,.png,.jpg,.jpeg,.gif,.webp,.bmp,.avif"><p class="hint" id="pt-logo-name">No logo loaded.</p><button type="button" id="pt-logo-clear">Remove logo</button></div>' : '') + g[1].map(function (f) {
         if (f.t === 'sep') return '<div class="sep">' + f.l + '</div>';
         var inp = f.t === 'select' ? '<select name="pt_' + f.k + '">' + f.o.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select>'
-          : '<input name="pt_' + f.k + '" type="' + (f.t === 'num' ? 'number' : f.t === 'check' ? 'checkbox' : f.t) + '"' + (f.min != null ? ' min="' + f.min + '"' : '') + (f.max != null ? ' max="' + f.max + '"' : '') + (f.t === 'num' ? ' step="any"' : '') + '>';
+          : '<input name="pt_' + f.k + '" type="' + (f.t === 'num' ? 'number' : f.t === 'check' ? 'checkbox' : f.t) + '"' + (f.min != null ? ' min="' + f.min + '"' : '') + (f.max != null ? ' max="' + f.max + '"' : '') + (f.t === 'num' ? ' step="' + (f.step || 'any') + '"' : '') + '>';
         return '<label data-k="' + f.k + '">' + (f.l || 'Type') + inp + '</label>';
       }).join('') + '</details>';
     }).join('');
