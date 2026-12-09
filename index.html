@@ -717,7 +717,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   var PT = [
     ['Background', [
       { k: 'bg', t: 'select', l: 'Type', d: 'solid', o: [['solid', 'Solid'], ['gradient', 'Gradient'], ['bars', 'Color bars'], ['checker', 'Checkerboard']] },
-      { k: 'bgColor', t: 'color', l: 'Color', d: '#101418', show: ['bg', 'solid'] },
+      { k: 'bgColor', t: 'color', l: 'Color', d: '#000000', show: ['bg', 'solid'] },
       { k: 'gradStart', t: 'color', l: 'Start color', d: '#101418', show: ['bg', 'gradient'] },
       { k: 'bgColor2', t: 'color', l: 'End color', d: '#2a3a52', show: ['bg', 'gradient'] },
       { k: 'gradDir', t: 'select', l: 'Direction', d: 'h', o: [['h', 'Horizontal'], ['v', 'Vertical'], ['d', 'Diagonal']], show: ['bg', 'gradient'] },
@@ -833,7 +833,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   // Draws the pattern at 1 canvas px = 1 output px. Lines are fillRects so they stay crisp.
   function drawPattern(ctx, W, H, c, i, r) {
     var rgba = function (hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a / 100 + ')'; };
-    var fs = c.textSize > 0 ? c.textSize : Math.max(14, Math.min(64, Math.round(H / 28)));
+    var fs = c.textSize > 0 ? c.textSize : Math.max(11, Math.min(51, Math.round(H / 35))); // auto size: 0.8x of the earlier H/28
     ctx.clearRect(0, 0, W, H);
     var meters = c.gridUnit === 'm', org = meters ? c.origin : 'start';
     var gridStepPx = meters ? c.gridSizeM * r.density.pxPerM : c.gridSize, rulerStepPx = meters ? c.rulerStepM * r.density.pxPerM : c.rulerStep;
