@@ -79,12 +79,12 @@
   .card .v { font: 600 19px var(--mono); margin-top: 8px; font-variant-numeric: tabular-nums; }
   .card .s { color: var(--muted); font: 11px var(--mono); margin-top: 3px; font-variant-numeric: tabular-nums; padding: 0 6px; }
   .card.hero { border-color: var(--hl); }
-  .cards.hero-row { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 12px; }
-  .cards.hero-row .card .v { font-size: 23px; margin-top: 12px; } .cards.hero-row .card .s { font-size: 12px; margin-bottom: 4px; }
-  .cards.small-row { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .cards.hero-row { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 12px; }
+  .cards.hero-row .card .v { font-size: clamp(14px, 1.7vw, 23px); margin-top: 12px; } .cards.hero-row .card .s { font-size: 12px; margin-bottom: 4px; }
+  .cards.small-row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
   .cards.small-row .card { box-shadow: none; padding-bottom: 6px; }
   .cards.small-row .card .k { font-size: 10px; padding: 5px 6px 4px; border-bottom: 1px solid var(--line) !important; }
-  .cards.small-row .card .v { font-size: 14px; margin-top: 5px; } .cards.small-row .card .s { font-size: 10px; }
+  .cards.small-row .card .v { font-size: clamp(11px, 1.1vw, 14px); margin-top: 5px; } .cards.small-row .card .s { font-size: 10px; }
   .card.hero .v { color: var(--hl-fg); }
   h2 { font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 20px 0 8px; }
   .views { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
