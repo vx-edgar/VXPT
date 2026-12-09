@@ -625,6 +625,14 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       var c = COLORS[k % COLORS.length];
       s += '<rect x="' + (sx + col * stepX) + '" y="' + (sy + row * stepY) + '" width="' + r.image.w + '" height="' + r.image.h + '" fill="' + c + '" fill-opacity="0.18" stroke="' + c + '" stroke-width="' + 1.25 * u + '"/>';
       s += '<text x="' + (sx + col * stepX + r.image.w / 2) + '" y="' + (sy + row * stepY + fs * 1.9) + '" fill="' + c + '" font-size="' + fs + '" font-weight="600" text-anchor="middle">P' + (k + 1) + '</text>';
+      // Coordinates of the content's top-left and center, in canvas px (origin canvas top-left), placed where the content really sits.
+      var gx = r.x.tiles[col], gy = r.y.tiles[row], mx = r.image.w / r.raster.rx, my = r.image.h / r.raster.ry;
+      var tlx = sx + col * stepX + gx.rasterFrom * mx, tly = sy + row * stepY + gy.rasterFrom * my, cwm = gx.used * mx, chm = gy.used * my;
+      var cxx = tlx + cwm / 2, cyy = tly + chm / 2, sm = 9 * u, cpx = Math.round(gx.canvasFrom + gx.used / 2), cpy = Math.round(gy.canvasFrom + gy.used / 2);
+      s += '<rect x="' + tlx + '" y="' + tly + '" width="' + 5 * u + '" height="' + 1.5 * u + '" fill="' + c + '"/><rect x="' + tlx + '" y="' + tly + '" width="' + 1.5 * u + '" height="' + 5 * u + '" fill="' + c + '"/>';
+      s += '<text x="' + (tlx + 4 * u) + '" y="' + (tly + 13 * u) + '" fill="var(--text)" stroke="var(--panel)" stroke-width="' + 2.5 * u + '" paint-order="stroke" font-size="' + sm + '">' + gx.canvasFrom + ', ' + gy.canvasFrom + '</text>';
+      s += '<circle cx="' + cxx + '" cy="' + cyy + '" r="' + 2.2 * u + '" fill="' + c + '"/>';
+      s += '<text x="' + cxx + '" y="' + (cyy + 13 * u) + '" fill="var(--text)" stroke="var(--panel)" stroke-width="' + 2.5 * u + '" paint-order="stroke" font-size="' + sm + '" text-anchor="middle">' + cpx + ', ' + cpy + '</text>';
     }
     s = '<rect x="0" y="0" width="' + i.screenW + '" height="' + i.screenH + '" fill="none" stroke="var(--text)" stroke-width="' + 1.5 * u + '"/>' + s;
     s += '<text x="' + fs * 0.6 + '" y="' + (i.screenH - fs * 0.6) + '" fill="var(--muted)" font-size="' + fs + '">Screen ' + f(i.screenW, 2) + ' × ' + f(i.screenH, 2) + ' m</text>';
