@@ -608,35 +608,41 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     document.getElementById('print-inputs').innerHTML = '<p>Screen ' + i.screenW + ' × ' + i.screenH + ' m, gain ' + i.gain + ' · Projector ' + i.rx + ' × ' + i.ry + (i.portrait ? ' (portrait)' : '') + ', ' + i.lumens + ' lm, k ' + i.derate + (i.trMin > 0 && i.trMax > 0 ? ', lens TR ' + i.trMin + '–' + i.trMax : '') + ' · ' + i.cols + ' × ' + i.rows + ' array, overlap ' + i.overlapX + '/' + i.overlapY + ' px</p>';
   }
 
+  // Diagram text and strokes are sized in screen pixels (not metres) so they stay the same on every job, on screen and in print.
+  var printing = false, PRINT_W = { front: 620, top: 310 };
+  function pxUnit(id, vw) { var w = printing ? PRINT_W[id] : document.getElementById(id).clientWidth - 20; return vw / Math.max(w, 120); }
+  window.addEventListener('resize', function () { if (last && !printing) { drawFront(last.i, last.r); drawTop(last.i, last.r); } });
+  window.addEventListener('beforeprint', function () { printing = true; if (last) { drawFront(last.i, last.r); drawTop(last.i, last.r); } });
+  window.addEventListener('afterprint', function () { printing = false; if (last) { drawFront(last.i, last.r); drawTop(last.i, last.r); } });
   function drawFront(i, r) {
     // Draw in meters, origin at screen top-left; the array is centered on the screen.
     var pad = 0.04 * Math.max(r.cover.w, i.screenW);
     var x0 = Math.min(0, (i.screenW - r.cover.w) / 2) - pad, y0 = Math.min(0, (i.screenH - r.cover.h) / 2) - pad;
     var vw = Math.max(i.screenW, r.cover.w) + 2 * pad, vh = Math.max(i.screenH, r.cover.h) + 2 * pad;
-    var sx = (i.screenW - r.cover.w) / 2, sy = (i.screenH - r.cover.h) / 2, k = 0, s = '', fs = Math.min(vh * 0.09, vw * 0.03);
+    var sx = (i.screenW - r.cover.w) / 2, sy = (i.screenH - r.cover.h) / 2, k = 0, s = '', u = pxUnit('front', vw), fs = 11 * u;
     var stepX = r.image.w - r.overlapM.x, stepY = r.image.h - r.overlapM.y;
     for (var row = 0; row < i.rows; row++) for (var col = 0; col < i.cols; col++, k++) {
       var c = COLORS[k % COLORS.length];
-      s += '<rect x="' + (sx + col * stepX) + '" y="' + (sy + row * stepY) + '" width="' + r.image.w + '" height="' + r.image.h + '" fill="' + c + '" fill-opacity="0.18" stroke="' + c + '" stroke-width="' + vw / 500 + '"/>';
-      s += '<text x="' + (sx + col * stepX + r.image.w / 2) + '" y="' + (sy + row * stepY + fs * 1.3) + '" fill="' + c + '" font-size="' + fs + '" text-anchor="middle">P' + (k + 1) + '</text>';
+      s += '<rect x="' + (sx + col * stepX) + '" y="' + (sy + row * stepY) + '" width="' + r.image.w + '" height="' + r.image.h + '" fill="' + c + '" fill-opacity="0.18" stroke="' + c + '" stroke-width="' + 1.25 * u + '"/>';
+      s += '<text x="' + (sx + col * stepX + r.image.w / 2) + '" y="' + (sy + row * stepY + fs * 1.9) + '" fill="' + c + '" font-size="' + fs + '" font-weight="600" text-anchor="middle">P' + (k + 1) + '</text>';
     }
-    s = '<rect x="0" y="0" width="' + i.screenW + '" height="' + i.screenH + '" fill="none" stroke="var(--text)" stroke-width="' + vw / 250 + '"/>' + s;
-    s += '<text x="' + fs * 0.5 + '" y="' + (i.screenH - fs * 0.5) + '" fill="var(--text)" font-size="' + fs + '">Screen ' + f(i.screenW, 2) + ' × ' + f(i.screenH, 2) + ' m</text>';
+    s = '<rect x="0" y="0" width="' + i.screenW + '" height="' + i.screenH + '" fill="none" stroke="var(--text)" stroke-width="' + 1.5 * u + '"/>' + s;
+    s += '<text x="' + fs * 0.6 + '" y="' + (i.screenH - fs * 0.6) + '" fill="var(--muted)" font-size="' + fs + '">Screen ' + f(i.screenW, 2) + ' × ' + f(i.screenH, 2) + ' m</text>';
     document.getElementById('front').innerHTML = '<svg viewBox="' + x0 + ' ' + y0 + ' ' + vw + ' ' + vh + '" role="img" aria-label="Front view of projector images over the screen">' + s + '</svg>';
   }
 
   function drawTop(i, r) {
     // Plan view of one row: screen line at the top, projectors at the throw distance below.
     var d = i.throwD > 0 ? i.throwD : r.throw.hasLens ? (r.throw.min + r.throw.max) / 2 : r.throw.nativeW * 1.5;
-    var w = Math.max(i.screenW, r.cover.w), pad = 0.08 * w, vw = w + 2 * pad, vh = d + 2 * pad;
+    var w = Math.max(i.screenW, r.cover.w), pad = 0.08 * w, vw = w + 2 * pad, u = pxUnit('top', vw), vh = d + pad + 30 * u;
     var left = (w - i.screenW) / 2, startX = (w - r.cover.w) / 2, step = r.image.w - r.overlapM.x, s = '';
-    s += '<line x1="' + left + '" y1="0" x2="' + (left + i.screenW) + '" y2="0" stroke="var(--text)" stroke-width="' + vw / 150 + '"/>';
+    s += '<line x1="' + left + '" y1="0" x2="' + (left + i.screenW) + '" y2="0" stroke="var(--text)" stroke-width="' + 1.5 * u + '"/>';
     for (var col = 0; col < i.cols; col++) {
       var c = COLORS[col % COLORS.length], a = startX + col * step, b = a + r.image.w, px = (a + b) / 2;
-      s += '<polygon points="' + px + ',' + d + ' ' + a + ',0 ' + b + ',0" fill="' + c + '" fill-opacity="0.12" stroke="' + c + '" stroke-width="' + vw / 400 + '"/>';
-      s += '<rect x="' + (px - w * 0.015) + '" y="' + d + '" width="' + w * 0.03 + '" height="' + w * 0.02 + '" fill="' + c + '"/>';
+      s += '<polygon points="' + px + ',' + d + ' ' + a + ',0 ' + b + ',0" fill="' + c + '" fill-opacity="0.12" stroke="' + c + '" stroke-width="' + 1.25 * u + '"/>';
+      s += '<rect x="' + (px - 4 * u) + '" y="' + (d - 3 * u) + '" width="' + 8 * u + '" height="' + 6 * u + '" fill="' + c + '"/>';
     }
-    s += '<text x="' + w / 2 + '" y="' + (d + pad * 0.9) + '" fill="var(--muted)" font-size="' + vw * 0.045 + '" text-anchor="middle">Top view · ' + f(d, 2) + ' m throw</text>';
+    s += '<text x="' + w / 2 + '" y="' + (d + 20 * u) + '" fill="var(--muted)" font-size="' + 11 * u + '" text-anchor="middle">Top view · ' + f(d, 2) + ' m throw</text>';
     document.getElementById('top').innerHTML = '<svg viewBox="' + (-pad) + ' ' + (-pad) + ' ' + vw + ' ' + vh + '" role="img" aria-label="Top view of projector positions and throw">' + s + '</svg>';
   }
 
