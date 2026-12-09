@@ -8,7 +8,7 @@
   :root, html[data-theme=dark] {
     --bg: #1d1d1d; --side: #232323; --panel: #2a2a2a; --line: #3b3b3b; --text: #dedede; --muted: #8f8f8f; --inp: #191919;
     --btn: #2f2f2f; --btn-h: #3a3a3a; --pill-on: #f1f1f1; --pill-on-fg: #1a1a1a; --accent: #4d7cff; --accent-fg: #fff;
-    --hl: #f5b301; --hl-fg: #f5b301; --hl-bg: rgba(245,179,1,.13); --ok: #3ccf8e; --warn: #ff6b5b; --warn-bg: #3a1d1a; --warn-fg: #ffd2cc;
+    --hl: #f5b301; --hl-fg: #f5b301; --hl-bg: rgba(245,179,1,.13); --ok: #3ccf8e; --warn: #ff6b5b; --warn-bg: #3a1d1a; --warn-fg: #ffd2cc; --warn-flash: #7d1d17;
     --gridline: rgba(255,255,255,.045); --shadow: 0 1px 0 rgba(0,0,0,.4), 0 6px 14px rgba(0,0,0,.25);
     --p1: #3d8bfd; --p2: #f06595; --p3: #3ccf8e; --p4: #f5b301; --p5: #b197fc; --p6: #22b8cf;
     color-scheme: dark;
@@ -16,7 +16,7 @@
   html[data-theme=light] {
     --bg: #eef0f3; --side: #fafafb; --panel: #ffffff; --line: #d3d7de; --text: #1d2127; --muted: #6a7280; --inp: #ffffff;
     --btn: #e6e8ec; --btn-h: #d9dce2; --pill-on: #1d2127; --pill-on-fg: #ffffff; --accent: #2f5fe0; --accent-fg: #fff;
-    --hl: #e0a000; --hl-fg: #8a5a00; --hl-bg: rgba(224,160,0,.16); --ok: #1f9d68; --warn: #d6402e; --warn-bg: #fdecea; --warn-fg: #8a1f12;
+    --hl: #e0a000; --hl-fg: #8a5a00; --hl-bg: rgba(224,160,0,.16); --ok: #1f9d68; --warn: #d6402e; --warn-bg: #fdecea; --warn-fg: #8a1f12; --warn-flash: #ffc3bc;
     --gridline: rgba(0,0,0,.055); --shadow: 0 1px 0 rgba(0,0,0,.04), 0 4px 10px rgba(20,30,50,.08);
     color-scheme: light;
   }
@@ -61,8 +61,12 @@
   .sep { margin: 10px 0 2px; padding-top: 8px; border-top: 1px dashed var(--line); color: var(--muted); font: 700 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
   section.out { padding: 14px 18px 90px; overflow-y: auto; background-image: linear-gradient(var(--gridline) 1px, transparent 1px), linear-gradient(90deg, var(--gridline) 1px, transparent 1px); background-size: 24px 24px; }
   .warnings { margin: 0 0 12px; padding: 0; list-style: none; }
-  .warnings li { background: var(--warn-bg); border: 1px solid var(--warn); color: var(--warn-fg); border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; }
-  .warnings li.note { background: var(--panel); border-color: var(--accent); color: var(--text); }
+  .warnings li { background: var(--warn-bg); border: 2px solid var(--warn); color: var(--warn-fg); border-radius: 8px; padding: 7px 11px; margin-bottom: 6px; font-weight: 600; animation: warnflash 1s ease-in-out infinite; }
+  @keyframes warnflash {
+    0%, 100% { background: var(--warn-bg); border-color: var(--warn); box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
+    50% { background: var(--warn-flash); border-color: #ff3b30; box-shadow: 0 0 12px 2px rgba(255, 59, 48, .6); }
+  }
+  @media (prefers-reduced-motion: reduce) { .warnings li { animation: none; background: var(--warn-flash); border-color: #ff3b30; } }
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0 0 8px; box-shadow: var(--shadow); text-align: center; overflow: hidden; }
   .card .k { color: var(--text); font: 700 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 7px 8px 5px; border-bottom: 2px solid var(--p1); background: color-mix(in srgb, var(--panel) 88%, var(--text)); }
@@ -106,6 +110,7 @@
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } .views { grid-template-columns: 1fr; } }
   @media print {
     :root, html[data-theme=dark], html[data-theme=light] { --bg: #fff; --side: #fff; --panel: #fff; --line: #bbb; --text: #000; --muted: #444; --accent: #000; --hl-fg: #000; --gridline: transparent; --shadow: none; --inp: #fff; --warn-bg: #fff; --warn-fg: #000; }
+    .warnings li { animation: none; }
     aside, header .actions, nav.tabs { display: none; }
     main { display: block; }
     section.out { background: none; }
@@ -877,11 +882,52 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     drawPattern(cx, last.r.canvas.w, last.r.canvas.h, ptRead(), last.i, last.r); cv.toBlob(cb, 'image/png');
   }
   function runJobs(jobs) { (function next() { var j = jobs.shift(); if (!j) return; renderRect(j.x, j.y, j.w, j.h, function (b) { download(b, j.name); setTimeout(next, 450); }); })(); }
+  // Single full-size PNG at any canvas size. Browsers cap a canvas at ~16384 px a side, but the PNG format does not,
+  // so the file is written by hand: render bands in canvas-sized tiles, deflate them as a stream, wrap in PNG chunks.
+  var CRC_T = (function () { var t = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(a, b) { var c = 0xFFFFFFFF, x; for (x = 0; x < a.length; x++) c = CRC_T[(c ^ a[x]) & 255] ^ (c >>> 8); if (b) for (x = 0; x < b.length; x++) c = CRC_T[(c ^ b[x]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function pngChunk(type, data) {
+    var out = new Uint8Array(12 + data.length), dv = new DataView(out.buffer), t = new Uint8Array([type.charCodeAt(0), type.charCodeAt(1), type.charCodeAt(2), type.charCodeAt(3)]);
+    dv.setUint32(0, data.length); out.set(t, 4); out.set(data, 8); dv.setUint32(8 + data.length, crc32(t, data)); return out;
+  }
+  async function exportBigPng(W, H, name, pxPerM) {
+    var cfg = ptRead(), r = last.r, i = last.i, info = document.getElementById('pt-info'), keep = info.textContent;
+    var TW = Math.min(8192, W), B = Math.min(512, H), stride = 1 + W * 3;
+    var cs = new CompressionStream('deflate'), writer = cs.writable.getWriter(), reader = cs.readable.getReader(), chunks = [];
+    var pump = (async function () { for (;;) { var rd = await reader.read(); if (rd.done) break; chunks.push(rd.value); } })();
+    var cv = document.createElement('canvas'); cv.width = TW; cv.height = B; var cx = cv.getContext('2d', { willReadFrequently: true });
+    try {
+      for (var y0 = 0; y0 < H; y0 += B) {
+        var h = Math.min(B, H - y0), band = new Uint8Array(h * stride); // filter byte 0 at each row start
+        for (var x0 = 0; x0 < W; x0 += TW) {
+          var w = Math.min(TW, W - x0);
+          cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, TW, B); cx.translate(-x0, -y0);
+          drawPattern(cx, W, H, cfg, i, r);
+          var d = cx.getImageData(0, 0, w, h).data;
+          for (var yy = 0; yy < h; yy++) for (var xx = 0, o = yy * stride + 1 + x0 * 3, q = yy * w * 4; xx < w; xx++, q += 4) { band[o++] = d[q]; band[o++] = d[q + 1]; band[o++] = d[q + 2]; }
+        }
+        await writer.write(band);
+        info.textContent = 'Exporting PNG ' + Math.round((y0 + h) / H * 100) + '%…';
+        await new Promise(function (res) { setTimeout(res, 0); });
+      }
+      await writer.close(); await pump;
+    } finally { info.textContent = keep; }
+    var ihdr = new Uint8Array(13), hv = new DataView(ihdr.buffer); hv.setUint32(0, W); hv.setUint32(4, H); ihdr[8] = 8; ihdr[9] = 2; // 8-bit RGB
+    var phys = new Uint8Array(9), pv = new DataView(phys.buffer); pv.setUint32(0, Math.round(pxPerM)); pv.setUint32(4, Math.round(pxPerM)); phys[8] = 1; // pixels per meter
+    var parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', ihdr), pngChunk('pHYs', phys)];
+    chunks.forEach(function (c) { for (var p = 0; p < c.length; p += 1 << 20) parts.push(pngChunk('IDAT', c.subarray(p, Math.min(c.length, p + (1 << 20))))); });
+    parts.push(pngChunk('IEND', new Uint8Array(0)));
+    download(new Blob(parts, { type: 'image/png' }), name);
+  }
   document.getElementById('pt-png').onclick = function () {
-    var W = last.r.canvas.w, H = last.r.canvas.h, nx = Math.ceil(W / 8192), ny = Math.ceil(H / 8192), TW = Math.ceil(W / nx), TH = Math.ceil(H / ny), jobs = [];
-    for (var ty = 0; ty < ny; ty++) for (var tx = 0; tx < nx; tx++) { // equal-sized parts, no thin slivers
-      var x = tx * TW, y = ty * TH, w = Math.min(TW, W - x), h = Math.min(TH, H - y);
-      jobs.push({ x: x, y: y, w: w, h: h, name: baseName() + '_testpattern_' + W + 'x' + H + (nx * ny > 1 ? '_part' + (ty * nx + tx + 1) + 'of' + nx * ny + '_x' + x + '_y' + y : '') + '.png' });
+    var W = last.r.canvas.w, H = last.r.canvas.h, base = baseName() + '_testpattern_' + W + 'x' + H;
+    if (W <= 16384 && H <= 16384 && W * H <= 1.2e8) return runJobs([{ x: 0, y: 0, w: W, h: H, name: base + '.png' }]);
+    if (typeof CompressionStream !== 'undefined') return exportBigPng(W, H, base + '.png', last.r.density.pxPerM);
+    // Old browsers without CompressionStream: fall back to equal parts.
+    var nx = Math.ceil(W / 8192), ny = Math.ceil(H / 8192), TW = Math.ceil(W / nx), TH = Math.ceil(H / ny), jobs = [];
+    for (var ty = 0; ty < ny; ty++) for (var tx = 0; tx < nx; tx++) {
+      var x = tx * TW, y = ty * TH;
+      jobs.push({ x: x, y: y, w: Math.min(TW, W - x), h: Math.min(TH, H - y), name: base + '_part' + (ty * nx + tx + 1) + 'of' + nx * ny + '_x' + x + '_y' + y + '.png' });
     }
     runJobs(jobs);
   };
