@@ -186,7 +186,6 @@
     <button id="save" type="button">Save project</button>
     <button id="open" type="button" title="Open a .vxpt file or a PDF exported from VXPT">Open project</button>
     <input id="open-file" type="file" accept=".vxpt,.json,.pdf,application/json,application/pdf" hidden>
-    <button id="copy" type="button">Copy handoff</button>
     <button id="xml" type="button" class="primary">Export Resolume XML</button>
     <button id="print" type="button">Print / PDF</button>
     <button id="reset" type="button">Reset</button>
@@ -643,22 +642,6 @@ if (typeof module !== 'undefined') module.exports = VXPT;
         '<td>' + tx.used + ' × ' + ty.used + '</td></tr>';
     }
     document.getElementById('slices').innerHTML = '<thead><tr><th>Projector</th><th>Canvas X (px)</th><th>Canvas Y (px)</th><th>Raster cols used</th><th>Raster rows used</th><th>Active px</th></tr></thead><tbody>' + rows + '</tbody>';
-  }
-
-  function handoffText() {
-    var i = last.i, r = last.r;
-    if (r.errors.length) return r.errors.join('\n');
-    var t = ['VXPT content handoff' + (projName() ? ' · ' + projName() : ''),
-      'Canvas: ' + r.canvas.w + ' x ' + r.canvas.h + ' px (aspect ' + f(r.canvas.aspect, 3) + ':1)',
-      'Physical: ' + i.screenW + ' x ' + i.screenH + ' m (' + ft(i.screenW) + ' x ' + ft(i.screenH) + ')',
-      'Density: ' + f(r.density.pxPerM, 1) + ' px/m (' + f(r.density.pxPerFt, 1) + ' px/ft), pitch ' + f(r.density.pitchMm, 2) + ' mm',
-      (r.throw.trNeeded ? 'Throw ratio: ' + f(r.throw.trNeeded, 2) + ':1 at ' + f(i.throwD, 2) + ' m (image ' + f(r.throw.nativeW, 2) + ' m wide)' : 'Throw ratio: set a throw distance'),
-      'Blend: ' + i.overlapX + ' px X / ' + i.overlapY + ' px Y per seam', ''], k = 0;
-    for (var row = 0; row < i.rows; row++) for (var col = 0; col < i.cols; col++, k++) {
-      var tx = r.x.tiles[col], ty = r.y.tiles[row];
-      t.push('P' + (k + 1) + ': canvas x ' + tx.canvasFrom + '-' + tx.canvasTo + ', y ' + ty.canvasFrom + '-' + ty.canvasTo + ' | raster cols ' + tx.rasterFrom + '-' + tx.rasterTo + ', rows ' + ty.rasterFrom + '-' + ty.rasterTo);
-    }
-    return t.join('\n');
   }
 
   // Overlap % is of the projector raster as it lands on screen; px stays the source of truth.
@@ -1211,10 +1194,6 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       .catch(function () { alert(isPdf ? 'No VXPT project data found in that PDF. It must be a report exported from VXPT.' : 'That file is not a VXPT project.'); });
   };
   document.getElementById('reset').onclick = function () { localStorage.removeItem(KEY); load(); syncOverlap(); render(); };
-  document.getElementById('copy').onclick = function (e) {
-    var b = e.target;
-    navigator.clipboard.writeText(handoffText()).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy handoff'; }, 1500); });
-  };
   document.getElementById('xml').onclick = function () {
     var i = last.i, r = last.r;
     if (r.errors.length) return alert('Fix the input errors before exporting.');
