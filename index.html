@@ -96,13 +96,13 @@
   .cards.small-row { border-top: 0; border-radius: 0 0 6px 6px; margin-bottom: 14px; }
   .cards.hero-row .card, .cards.small-row .card { background: none; border: 0; border-radius: 0; box-shadow: none; text-align: left; padding: 7px 10px 8px; border-left: 1px solid var(--line); }
   .cards.hero-row .card:first-child, .cards.small-row .card:first-child { border-left: 0; }
-  .cards.hero-row .card .k, .cards.small-row .card .k { background: none; border: 0 !important; padding: 0; font: 600 10px var(--mono); letter-spacing: .08em; color: var(--muted); }
-  .cards.hero-row .card .v { font-size: clamp(14px, 1.7vw, 22px); margin-top: 3px; }
-  .cards.hero-row .card .s { font-size: 11px; margin: 2px 0 0; padding: 0; }
+  .cards.hero-row .card .k, .cards.small-row .card .k { background: none; border: 0 !important; padding: 0; font: 600 11px var(--mono); letter-spacing: .08em; color: var(--muted); }
+  .cards.hero-row .card .v { font-size: clamp(14px, 1.7vw, 23px); margin-top: 5px; }
+  .cards.hero-row .card .s { font-size: 12px; margin: 3px 0 0; padding: 0; }
   .cards.small-row { border-top: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 60%, var(--bg)); }
-  .cards.small-row .card { padding: 5px 10px 6px; }
-  .cards.small-row .card .v { font-size: clamp(11px, 1.05vw, 13px); margin-top: 1px; font-weight: 500; }
-  .cards.small-row .card .s { font-size: 10px; margin: 1px 0 0; padding: 0; }
+  .cards.small-row .card { padding: 7px 10px 8px; }
+  .cards.small-row .card .v { font-size: clamp(12px, 1.1vw, 14px); margin-top: 3px; font-weight: 500; }
+  .cards.small-row .card .s { font-size: 11px; margin: 2px 0 0; padding: 0; }
   .cards.hero-row .card.hero { border-color: var(--line); }
   h2 { font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 20px 0 8px; }
   .views { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
@@ -118,15 +118,15 @@
   .report tr.hl td { background: var(--hl-bg); color: var(--hl-fg); font-size: 17px; font-weight: 700; border-top: 1px solid var(--hl); border-bottom: 1px solid var(--hl); }
   .report .muted { color: var(--muted); }
   /* Same compact language as the top strips for everything below. */
-  h2 { margin: 14px 0 5px; font-size: 10px; letter-spacing: .1em; }
+  h2 { margin: 18px 0 8px; font-size: 11px; letter-spacing: .12em; }
   .views { gap: 14px; }
   .views > div > h2 { margin-top: 14px; }
   #top-title { text-transform: none; }
   .view { border-radius: 6px; box-shadow: none; padding: 4px 10px 6px; }
   .views .view { padding: 8px 10px; }
-  th, td { padding: 4px 10px; }
-  th { font: 600 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
-  .report h3 { margin: 10px 0 3px; color: var(--muted); font-size: 10px; letter-spacing: .1em; }
+  th, td { padding: 6px 10px; }
+  th { font: 600 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+  .report h3 { margin: 14px 0 6px; color: var(--muted); font-size: 11px; letter-spacing: .1em; }
   .report tr.hl td { background: none; color: var(--hl-fg); font-size: 15px; font-weight: 600; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .report .total td { border-top: 1px solid var(--text); }
   [hidden] { display: none !important; }
@@ -968,7 +968,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       var x0 = t.tx.canvasFrom, y0 = t.ty.canvasFrom, w = t.tx.canvasTo - x0 + 1, h = t.ty.canvasTo - y0 + 1, ppm = r.density.pxPerM;
       var m = function (p, len) { var v = org === 'center' ? (p - len / 2) / ppm : org === 'end' ? (len - p) / ppm : p / ppm; return num(v); };
       var pt = function (px, py) { return px + ', ' + py + ' px' + (meters ? '  (' + m(px, W) + ', ' + m(py, H) + ' m)' : ''); };
-      var cf = fs * 0.9, cx = x0 + w / 2, cy = y0 + h / 2, lw = c.tileWidth;
+      var cf = fs * 0.68, cx = x0 + w / 2, cy = y0 + h / 2, lw = c.tileWidth;
       ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); ctx.font = '600 ' + cf + 'px system-ui, sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
       var box = function (txt, x, y, al) { ctx.textAlign = al; var tw = ctx.measureText(txt).width; ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(al === 'center' ? x - tw / 2 - 4 : x - 4, y - 2, tw + 8, cf + 6); ctx.fillStyle = '#fff'; ctx.fillText(txt, x, y); };
       var d = Math.max(2, fs * 0.12); ctx.fillStyle = c.shapeColor; ctx.fillRect(x0, y0, d * 8, d); ctx.fillRect(x0, y0, d, d * 8);
