@@ -147,7 +147,7 @@
   .tb label.wide { grid-column: 1 / -1; }
   .tb input { margin-top: 2px; font-size: 11px; padding: 3px 6px; text-align: left; }
   .tb.min .tbb { display: none; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .views { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .views { grid-template-columns: 1fr; } .views .view + .view { border-left: 0; border-top: 1px solid var(--line); } }
   @media print {
     :root, html[data-theme=dark], html[data-theme=light] { --bg: #fff; --side: #fff; --panel: #fff; --line: #bbb; --text: #000; --muted: #444; --accent: #000; --hl-fg: #000; --gridline: transparent; --shadow: none; --inp: #fff; --warn-bg: #fff; --warn-fg: #000; }
     .warnings li, .warnings li.amber { animation: none; }
@@ -609,8 +609,9 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   }
 
   // Diagram text and strokes are sized in screen pixels (not metres) so they stay the same on every job, on screen and in print.
-  var printing = false, PRINT_W = { front: 620, top: 310 };
-  function pxUnit(id, vw) { var w = printing ? PRINT_W[id] : document.getElementById(id).clientWidth - 20; return vw / Math.max(w, 120); }
+  var printing = false, PRINT_W = { front: 640, top: 360 };
+  function svgPx(id) { return Math.max(120, printing ? PRINT_W[id] : document.getElementById(id).clientWidth - 20); }
+  function pxUnit(id, vw) { return vw / svgPx(id); }
   window.addEventListener('resize', function () { if (last && !printing) { drawFront(last.i, last.r); drawTop(last.i, last.r); } });
   window.addEventListener('beforeprint', function () { printing = true; if (last) { drawFront(last.i, last.r); drawTop(last.i, last.r); } });
   window.addEventListener('afterprint', function () { printing = false; if (last) { drawFront(last.i, last.r); drawTop(last.i, last.r); } });
@@ -628,7 +629,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     }
     s = '<rect x="0" y="0" width="' + i.screenW + '" height="' + i.screenH + '" fill="none" stroke="var(--text)" stroke-width="' + 1.5 * u + '"/>' + s;
     s += '<text x="' + fs * 0.6 + '" y="' + (i.screenH - fs * 0.6) + '" fill="var(--muted)" font-size="' + fs + '">Screen ' + f(i.screenW, 2) + ' × ' + f(i.screenH, 2) + ' m</text>';
-    document.getElementById('front').innerHTML = '<svg viewBox="' + x0 + ' ' + y0 + ' ' + vw + ' ' + vh + '" role="img" aria-label="Front view of projector images over the screen">' + s + '</svg>';
+    document.getElementById('front').innerHTML = '<svg style="width:' + svgPx('front') + 'px;max-width:100%;margin:0 auto" viewBox="' + x0 + ' ' + y0 + ' ' + vw + ' ' + vh + '" role="img" aria-label="Front view of projector images over the screen">' + s + '</svg>';
   }
 
   function drawTop(i, r) {
@@ -643,7 +644,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       s += '<rect x="' + (px - 4 * u) + '" y="' + (d - 3 * u) + '" width="' + 8 * u + '" height="' + 6 * u + '" fill="' + c + '"/>';
     }
     s += '<text x="' + w / 2 + '" y="' + (d + 20 * u) + '" fill="var(--muted)" font-size="' + 11 * u + '" text-anchor="middle">Top view · ' + f(d, 2) + ' m throw</text>';
-    document.getElementById('top').innerHTML = '<svg viewBox="' + (-pad) + ' ' + (-pad) + ' ' + vw + ' ' + vh + '" role="img" aria-label="Top view of projector positions and throw">' + s + '</svg>';
+    document.getElementById('top').innerHTML = '<svg style="width:' + svgPx('top') + 'px;max-width:100%;margin:0 auto" viewBox="' + (-pad) + ' ' + (-pad) + ' ' + vw + ' ' + vh + '" role="img" aria-label="Top view of projector positions and throw">' + s + '</svg>';
   }
 
   function report(i, r) {
