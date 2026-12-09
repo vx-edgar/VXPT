@@ -767,9 +767,12 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       { k: 'borderColor', t: 'color', l: 'Overall border color', d: '#ffffff', show: ['border', true] },
       { k: 'tileWidth', t: 'num', l: 'Projector border thickness (px)', d: 4, min: 1 }]],
     ['Projectors', [
-      { k: 'tiles', t: 'check', l: 'Projector borders + labels', d: true },
-      { k: 'coords', t: 'check', l: 'Corner + center coordinates', d: true },
+      { k: 'tiles', t: 'check', l: 'Projector borders', d: true },
+      { k: 'tileLabels', t: 'check', l: 'Projector labels', d: true },
+      { k: 'coords', t: 'check', l: 'Top-left coordinates', d: true },
+      { k: 'coordsCenter', t: 'check', l: 'Center coordinates', d: true },
       { k: 'blend', t: 'check', l: 'Blend overlap bands', d: true },
+      { k: 'blendLabels', t: 'check', l: 'Blend band labels', d: true },
       { k: 'blendColor', t: 'color', l: 'Band color', d: '#fff82e' },
       { k: 'blendAlpha', t: 'num', l: 'Band opacity (%)', d: 35, min: 0, max: 100 }]],
     ['Logo', [
@@ -943,16 +946,17 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       ctx.fillStyle = rgba(c.blendColor, c.blendAlpha); ctx.font = '600 ' + fs + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       for (var a = 0; a + 1 < r.x.tiles.length; a++) {
         var x0 = r.x.tiles[a + 1].canvasFrom, x1 = r.x.tiles[a].canvasTo + 1;
-        if (x1 > x0) { ctx.fillStyle = rgba(c.blendColor, c.blendAlpha); ctx.fillRect(x0, 0, x1 - x0, H); ctx.save(); ctx.translate((x0 + x1) / 2, H / 2); ctx.rotate(-Math.PI / 2); ctx.fillStyle = '#fff'; ctx.fillText(i.overlapX + ' px · ' + f(r.overlapPct.x, 1) + '%', 0, 0); ctx.restore(); }
+        if (x1 > x0) { ctx.fillStyle = rgba(c.blendColor, c.blendAlpha); ctx.fillRect(x0, 0, x1 - x0, H); ctx.save(); ctx.translate((x0 + x1) / 2, H / 2); ctx.rotate(-Math.PI / 2); ctx.fillStyle = '#fff'; if (c.blendLabels) ctx.fillText(i.overlapX + ' px · ' + f(r.overlapPct.x, 1) + '%', 0, 0); ctx.restore(); }
       }
       for (var b = 0; b + 1 < r.y.tiles.length; b++) {
         var y0 = r.y.tiles[b + 1].canvasFrom, y1 = r.y.tiles[b].canvasTo + 1;
-        if (y1 > y0) { ctx.fillStyle = rgba(c.blendColor, c.blendAlpha); ctx.fillRect(0, y0, W, y1 - y0); ctx.fillStyle = '#fff'; ctx.fillText(i.overlapY + ' px · ' + f(r.overlapPct.y, 1) + '%', W / 2, (y0 + y1) / 2); }
+        if (y1 > y0) { ctx.fillStyle = rgba(c.blendColor, c.blendAlpha); ctx.fillRect(0, y0, W, y1 - y0); ctx.fillStyle = '#fff'; if (c.blendLabels) ctx.fillText(i.overlapY + ' px · ' + f(r.overlapPct.y, 1) + '%', W / 2, (y0 + y1) / 2); }
       }
     }
-    if (c.tiles) tiles.forEach(function (t, idx) {
+    if (c.tiles || c.tileLabels) tiles.forEach(function (t, idx) {
       var col = COLORS[idx % COLORS.length], x0 = t.tx.canvasFrom, y0 = t.ty.canvasFrom, w = t.tx.canvasTo - x0 + 1, h = t.ty.canvasTo - y0 + 1, lw = c.tileWidth;
-      ctx.fillStyle = col; ctx.fillRect(x0, y0, w, lw); ctx.fillRect(x0, y0 + h - lw, w, lw); ctx.fillRect(x0, y0, lw, h); ctx.fillRect(x0 + w - lw, y0, lw, h);
+      if (c.tiles) { ctx.fillStyle = col; ctx.fillRect(x0, y0, w, lw); ctx.fillRect(x0, y0 + h - lw, w, lw); ctx.fillRect(x0, y0, lw, h); ctx.fillRect(x0 + w - lw, y0, lw, h); }
+      if (!c.tileLabels) return;
       ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = '700 ' + fs * 1.6 + 'px system-ui, sans-serif';
       var lab = 'P' + t.n, tw = ctx.measureText(lab).width, px0 = x0 + lw + fs * 0.4, py0 = y0 + lw + (c.ruler ? fs * 2.3 : fs * 0.3);
       ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(px0 - fs * 0.3, py0 - fs * 0.15, Math.max(tw, ctx.measureText(w + ' × ' + h).width * (fs / (fs * 1.6))) + fs * 0.6, fs * 2.7);
@@ -960,15 +964,17 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       ctx.font = '500 ' + fs + 'px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(w + ' × ' + h, px0, py0 + fs * 1.7);
     });
     // projector coordinates: top-left and center, in canvas px (origin top-left); meters follow the grid zero point
-    if (c.coords) tiles.forEach(function (t) {
+    if (c.coords || c.coordsCenter) tiles.forEach(function (t) {
       var x0 = t.tx.canvasFrom, y0 = t.ty.canvasFrom, w = t.tx.canvasTo - x0 + 1, h = t.ty.canvasTo - y0 + 1, ppm = r.density.pxPerM;
       var m = function (p, len) { var v = org === 'center' ? (p - len / 2) / ppm : org === 'end' ? (len - p) / ppm : p / ppm; return num(v); };
       var pt = function (px, py) { return px + ', ' + py + ' px' + (meters ? '  (' + m(px, W) + ', ' + m(py, H) + ' m)' : ''); };
       var cf = fs * 0.68, cx = x0 + w / 2, cy = y0 + h / 2, lw = c.tileWidth;
       ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); ctx.font = '600 ' + cf + 'px system-ui, sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
       var box = function (txt, x, y, al) { ctx.textAlign = al; var tw = ctx.measureText(txt).width; ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(al === 'center' ? x - tw / 2 - 4 : x - 4, y - 2, tw + 8, cf + 6); ctx.fillStyle = '#fff'; ctx.fillText(txt, x, y); };
-      var d = Math.max(2, fs * 0.12); ctx.fillStyle = c.shapeColor; ctx.fillRect(x0, y0, d * 8, d); ctx.fillRect(x0, y0, d, d * 8);
-      box('TOP-LEFT ' + pt(x0, y0), x0 + lw + fs * 0.4 + 4, y0 + lw + (c.ruler ? fs * 2.3 : fs * 0.3) + fs * 3.0, 'left');
+      var d = Math.max(2, fs * 0.12);
+      if (c.coords) { ctx.fillStyle = c.shapeColor; ctx.fillRect(x0, y0, d * 8, d); ctx.fillRect(x0, y0, d, d * 8);
+        box('TOP-LEFT ' + pt(x0, y0), x0 + lw + fs * 0.4 + 4, y0 + lw + (c.ruler ? fs * 2.3 : fs * 0.3) + (c.tileLabels ? fs * 3.0 : 0), 'left'); }
+      if (!c.coordsCenter) { ctx.restore(); return; }
       ctx.fillStyle = c.shapeColor; ctx.fillRect(cx - d * 4, cy - d / 2, d * 8, d); ctx.fillRect(cx - d / 2, cy - d * 4, d, d * 8);
       var lb = logoBelow(t), ly = lb !== null ? lb + fs * 0.8 : cy + (c.info && Math.abs(cx - W / 2) < fs * 8 && Math.abs(cy - H / 2) < fs * 4 ? fs * 3.6 : Math.max(d * 4.8, fs * 0.6));
       box('CENTER ' + pt(Math.round(cx), Math.round(cy)), cx, ly, 'center');
