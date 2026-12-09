@@ -656,6 +656,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
 
   function report(i, r) {
     var k = 0, rows = '', n = i.cols, m = i.rows, px = function (v) { return f(v, 0); };
+    var showX = n > 1 && i.overlapX > 0, showY = m > 1 && i.overlapY > 0; // leave out an overlap column that has nothing in it
     for (var row = 0; row < m; row++) for (var col = 0; col < n; col++, k++) {
       var tx = r.x.tiles[col], ty = r.y.tiles[row];
       var ov = function (pairs) { var p = pairs.filter(function (q) { return q[0]; }).map(function (q) { return q[1] + ' ' + px(q[2]); }); return p.length ? p.join(' · ') : '<span class="muted">—</span>'; };
@@ -663,8 +664,8 @@ if (typeof module !== 'undefined') module.exports = VXPT;
         '<td class="num"><b>' + px(tx.used) + ' × ' + px(ty.used) + '</b></td>' +
         '<td class="num">' + px(r.raster.rx) + ' × ' + px(r.raster.ry) + '</td>' +
         '<td class="num">' + px(r.raster.rx - tx.used) + ' × ' + px(r.raster.ry - ty.used) + '</td>' +
-        '<td class="num">' + ov([[col > 0, 'L', i.overlapX], [col < n - 1, 'R', i.overlapX]]) + '</td>' +
-        '<td class="num">' + ov([[row > 0, 'T', i.overlapY], [row < m - 1, 'B', i.overlapY]]) + '</td></tr>';
+        (showX ? '<td class="num">' + ov([[col > 0, 'L', i.overlapX], [col < n - 1, 'R', i.overlapX]]) + '</td>' : '') +
+        (showY ? '<td class="num">' + ov([[row > 0, 'T', i.overlapY], [row < m - 1, 'B', i.overlapY]]) + '</td>' : '') + '</tr>';
     }
     // Position on the canvas: px from the canvas top-left (same numbers as the test pattern), plus metres.
     var pos = '', kk = 0, mm = function (v) { return f(v / r.density.pxPerM, 2); };
@@ -681,7 +682,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     document.getElementById('report').innerHTML =
       '<h3>1. Content to deliver (one file per projector)</h3>' +
       '<table><thead><tr><th>Projector</th><th class="num">Content (px)</th><th class="num">Raster (px)</th><th class="num">Masked (px)</th>' +
-      '<th class="num">Overlap X (px)</th><th class="num">Overlap Y (px)</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      (showX ? '<th class="num">Overlap X (px)</th>' : '') + (showY ? '<th class="num">Overlap Y (px)</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
       '<h3>2. Projector position on the canvas (x, y from canvas top-left)</h3>' +
       '<table><thead><tr><th>Projector</th><th class="num">Top-left (px)</th><th class="num">Center (px)</th><th class="num">Bottom-right (px)</th><th class="num">Top-left (m)</th><th class="num">Center (m)</th></tr></thead><tbody>' + pos + '</tbody></table>' +
       '<h3>3. Blend seams</h3><table><thead><tr><th>Seam</th><th class="num">Overlap (px)</th><th class="num">% of projector raster</th><th class="num">Physical (m)</th><th class="num">Physical (ft)</th></tr></thead><tbody>' + seams + '</tbody></table>' +
