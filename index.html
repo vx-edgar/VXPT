@@ -133,6 +133,8 @@
   .report tr.hl td { background: none; color: var(--hl-fg); font-size: 15px; font-weight: 600; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .report .total td { border-top: 1px solid var(--text); }
   [hidden] { display: none !important; }
+  input[type=range] { padding: 0; accent-color: var(--accent); }
+  .rv { font-family: var(--mono); }
   #pt-view { overflow: auto; max-height: calc(100vh / var(--ui) - 270px); background: #000; border-radius: 8px; border: 1px solid var(--line); box-shadow: var(--shadow); }
   #pt-wrap canvas { width: 100%; height: auto; display: block; max-width: none; background: #000; image-rendering: auto; }
   #pt-wrap .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
@@ -736,6 +738,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       { k: 'rulerStep', t: 'num', l: 'Ruler step (px)', d: 256, min: 1 },
       { k: 'rulerStepM', t: 'num', l: 'Ruler step (m)', d: 2, step: 0.5 },
       { k: 'textSize', t: 'num', l: 'Text size (px, 0 = auto)', d: 0, min: 0 },
+      { k: 'textScale', t: 'range', l: 'Text scale', d: 100, min: 25, max: 300, step: 5 },
       { k: 'info', t: 'check', l: 'Canvas info block', d: true },
       { k: 'title', t: 'text', l: 'Title', d: 'VXPT test pattern' }]],
     ['Grid', [
@@ -795,8 +798,8 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       return '<details class="grp" open><summary>' + g[0] + '</summary>' + (g[0] === 'Logo' ? '<div><input type="file" id="pt-logo-file" accept="image/*,.svg,.png,.jpg,.jpeg,.gif,.webp,.bmp,.avif"><p class="hint" id="pt-logo-name">No logo loaded.</p><button type="button" id="pt-logo-clear">Remove logo</button></div>' : '') + g[1].map(function (f) {
         if (f.t === 'sep') return '<div class="sep">' + f.l + '</div>';
         var inp = f.t === 'select' ? '<select name="pt_' + f.k + '">' + f.o.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select>'
-          : '<input name="pt_' + f.k + '" type="' + (f.t === 'num' ? 'number' : f.t === 'check' ? 'checkbox' : f.t) + '"' + (f.min != null ? ' min="' + f.min + '"' : '') + (f.max != null ? ' max="' + f.max + '"' : '') + (f.t === 'num' ? ' step="' + (f.step || 'any') + '"' : '') + '>';
-        return '<label data-k="' + f.k + '">' + (f.l || 'Type') + inp + '</label>';
+          : '<input name="pt_' + f.k + '" type="' + (f.t === 'num' ? 'number' : f.t === 'check' ? 'checkbox' : f.t) + '"' + (f.min != null ? ' min="' + f.min + '"' : '') + (f.max != null ? ' max="' + f.max + '"' : '') + (f.t === 'num' || f.t === 'range' ? ' step="' + (f.step || 'any') + '"' : '') + '>';
+        return '<label data-k="' + f.k + '">' + (f.t === 'range' ? '<span>' + f.l + ' <output class="rv"></output></span>' : (f.l || 'Type')) + inp + '</label>';
       }).join('') + '</details>';
     }).join('');
     ptVis();
@@ -825,7 +828,8 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     PT.forEach(function (g) { g[1].forEach(function (f) {
       if (f.t === 'sep') return;
       var el = ptForm.elements['pt_' + f.k];
-      c[f.k] = f.t === 'check' ? el.checked : f.t === 'num' ? (el.value === '' ? f.d : Number(el.value)) : el.value;
+      c[f.k] = f.t === 'check' ? el.checked : f.t === 'num' || f.t === 'range' ? (el.value === '' ? f.d : Number(el.value)) : el.value;
+      if (f.t === 'range') el.parentNode.querySelector('output').value = el.value + '%';
     }); });
     return c;
   }
@@ -833,7 +837,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   // Draws the pattern at 1 canvas px = 1 output px. Lines are fillRects so they stay crisp.
   function drawPattern(ctx, W, H, c, i, r) {
     var rgba = function (hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a / 100 + ')'; };
-    var fs = c.textSize > 0 ? c.textSize : Math.max(11, Math.min(51, Math.round(H / 35))); // auto size: 0.8x of the earlier H/28
+    var fs = (c.textSize > 0 ? c.textSize : Math.max(11, Math.min(51, Math.round(H / 35)))) * (c.textScale || 100) / 100; // auto size: 0.8x of the earlier H/28
     ctx.clearRect(0, 0, W, H);
     var meters = c.gridUnit === 'm', org = meters ? c.origin : 'start';
     var gridStepPx = meters ? c.gridSizeM * r.density.pxPerM : c.gridSize, rulerStepPx = meters ? c.rulerStepM * r.density.pxPerM : c.rulerStep;
