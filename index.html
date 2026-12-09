@@ -53,11 +53,12 @@
   details.grp > summary::before { content: '\25B8'; display: inline-block; width: 1.2em; color: var(--muted); transition: transform .1s; }
   details.grp[open] > summary::before { transform: rotate(90deg); }
   details.grp > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  label { display: grid; grid-template-columns: 1fr 96px; align-items: center; gap: 8px; margin: 5px 0; color: var(--muted); font-size: 12px; }
+  label { display: grid; grid-template-columns: 1fr 132px; align-items: center; gap: 8px; margin: 5px 0; color: var(--muted); font-size: 12px; }
   input, select { width: 100%; background: var(--inp); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; font: inherit; font-family: var(--mono); font-size: 12px; text-align: right; }
   input[type=checkbox] { width: auto; justify-self: end; accent-color: var(--accent); }
   input:focus, select:focus { border-color: var(--accent); outline: none; }
   .hint { color: var(--muted); font-size: 11px; margin: 4px 0 0; }
+  .sep { margin: 10px 0 2px; padding-top: 8px; border-top: 1px dashed var(--line); color: var(--muted); font: 700 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
   section.out { padding: 14px 18px 90px; overflow-y: auto; background-image: linear-gradient(var(--gridline) 1px, transparent 1px), linear-gradient(90deg, var(--gridline) 1px, transparent 1px); background-size: 24px 24px; }
   .warnings { margin: 0 0 12px; padding: 0; list-style: none; }
   .warnings li { background: var(--warn-bg); border: 1px solid var(--warn); color: var(--warn-fg); border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; }
@@ -536,18 +537,21 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   var PT_KEY = 'vxpt.pattern.v1';
   var PT = [
     ['Background', [
-      { k: 'bg', t: 'select', l: 'Type', d: 'solid', o: [['solid', 'Solid'], ['gradient', 'Gradient'], ['bars', 'Color bars'], ['checker', 'Checkerboard (styled)']] },
-      { k: 'bgColor', t: 'color', l: 'Color', d: '#101418' },
-      { k: 'checkStyle', t: 'select', l: 'Checker style', d: 'dark', o: [['dark', 'Dark'], ['classic', 'Black / white'], ['gray', 'Gray'], ['blue', 'Blue'], ['amber', 'Amber'], ['green', 'Green'], ['pro', 'Magenta / green'], ['redcyan', 'Red / cyan'], ['custom', 'Custom colors']] },
-      { k: 'checkColorA', t: 'color', l: 'Custom color A', d: '#202020' },
-      { k: 'checkColorB', t: 'color', l: 'Custom color B', d: '#e0e0e0' },
-      { k: 'checkMatch', t: 'select', l: 'Square size', d: 'grid', o: [['grid', 'Match grid spacing'], ['ruler', 'Match ruler step'], ['custom', 'Custom (px)']] },
-      { k: 'checkCell', t: 'num', l: 'Custom square (px)', d: 100, min: 4 },
-      { k: 'bgColor2', t: 'color', l: 'Gradient end', d: '#2a3a52' },
-      { k: 'checker', t: 'check', l: 'Overlay checker (translucent)', d: false },
-      { k: 'checkSize', t: 'num', l: 'Checker size (px)', d: 64, min: 1 },
-      { k: 'checkColor', t: 'color', l: 'Checker color', d: '#ffffff' },
-      { k: 'checkAlpha', t: 'num', l: 'Checker opacity (%)', d: 8, min: 0, max: 100 }]],
+      { k: 'bg', t: 'select', l: 'Type', d: 'solid', o: [['solid', 'Solid'], ['gradient', 'Gradient'], ['bars', 'Color bars'], ['checker', 'Checkerboard']] },
+      { k: 'bgColor', t: 'color', l: 'Color', d: '#101418', show: ['bg', 'solid'] },
+      { k: 'gradStart', t: 'color', l: 'Start color', d: '#101418', show: ['bg', 'gradient'] },
+      { k: 'bgColor2', t: 'color', l: 'End color', d: '#2a3a52', show: ['bg', 'gradient'] },
+      { k: 'gradDir', t: 'select', l: 'Direction', d: 'h', o: [['h', 'Horizontal'], ['v', 'Vertical'], ['d', 'Diagonal']], show: ['bg', 'gradient'] },
+      { k: 'checkStyle', t: 'select', l: 'Style', d: 'dark', o: [['dark', 'Dark'], ['classic', 'Black / white'], ['gray', 'Gray'], ['blue', 'Blue'], ['amber', 'Amber'], ['green', 'Green'], ['pro', 'Magenta / green'], ['redcyan', 'Red / cyan'], ['custom', 'Custom']], show: ['bg', 'checker'] },
+      { k: 'checkColorA', t: 'color', l: 'Color A', d: '#202020', show: ['bg', 'checker'], and: ['checkStyle', 'custom'] },
+      { k: 'checkColorB', t: 'color', l: 'Color B', d: '#e0e0e0', show: ['bg', 'checker'], and: ['checkStyle', 'custom'] },
+      { k: 'checkMatch', t: 'select', l: 'Square size', d: 'grid', o: [['grid', 'Grid spacing'], ['ruler', 'Ruler step'], ['custom', 'Custom']], show: ['bg', 'checker'] },
+      { k: 'checkCell', t: 'num', l: 'Square (px)', d: 100, min: 4, show: ['bg', 'checker'], and: ['checkMatch', 'custom'] },
+      { t: 'sep', l: 'Overlay' },
+      { k: 'checker', t: 'check', l: 'Checker overlay', d: false },
+      { k: 'checkSize', t: 'num', l: 'Square (px)', d: 64, min: 1, show: ['checker', true] },
+      { k: 'checkColor', t: 'color', l: 'Color', d: '#ffffff', show: ['checker', true] },
+      { k: 'checkAlpha', t: 'num', l: 'Opacity (%)', d: 8, min: 0, max: 100, show: ['checker', true] }]],
     ['Rulers and text', [
       { k: 'ruler', t: 'check', l: 'Pixel ruler', d: true },
       { k: 'rulerStep', t: 'num', l: 'Ruler step (px)', d: 256, min: 1 },
@@ -609,16 +613,29 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   function ptBuild() {
     ptForm.innerHTML = PT.map(function (g) {
       return '<details class="grp" open><summary>' + g[0] + '</summary>' + (g[0] === 'Logo' ? '<div><input type="file" id="pt-logo-file" accept="image/*,.svg,.png,.jpg,.jpeg,.gif,.webp,.bmp,.avif"><p class="hint" id="pt-logo-name">No logo loaded.</p><button type="button" id="pt-logo-clear">Remove logo</button></div>' : '') + g[1].map(function (f) {
+        if (f.t === 'sep') return '<div class="sep">' + f.l + '</div>';
         var inp = f.t === 'select' ? '<select name="pt_' + f.k + '">' + f.o.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select>'
           : '<input name="pt_' + f.k + '" type="' + (f.t === 'num' ? 'number' : f.t === 'check' ? 'checkbox' : f.t) + '"' + (f.min != null ? ' min="' + f.min + '"' : '') + (f.max != null ? ' max="' + f.max + '"' : '') + (f.t === 'num' ? ' step="any"' : '') + '>';
-        return '<label>' + (f.l || 'Type') + inp + '</label>';
+        return '<label data-k="' + f.k + '">' + (f.l || 'Type') + inp + '</label>';
       }).join('') + '</details>';
     }).join('');
+    ptVis();
     var saved = {}; try { saved = JSON.parse(localStorage.getItem(PT_KEY)) || {}; } catch (e) {}
-    ptSet(saved);
+    ptSet(saved); ptVis();
+  }
+  // Show a control only when its type/toggle is active, so each background shows just its own options.
+  function ptVis() {
+    var els = ptForm.elements; if (!els['pt_bg'] || !els['pt_checker']) return;
+    var val = function (k) { var e = els['pt_' + k]; return e.type === 'checkbox' ? e.checked : e.value; };
+    PT.forEach(function (g) { g[1].forEach(function (f) {
+      if (!f.show) return;
+      var ok = val(f.show[0]) === f.show[1] && (!f.and || val(f.and[0]) === f.and[1]);
+      var lab = ptForm.querySelector('label[data-k="' + f.k + '"]'); if (lab) lab.hidden = !ok;
+    }); });
   }
   function ptSet(v) {
     PT.forEach(function (g) { g[1].forEach(function (f) {
+      if (f.t === 'sep') return;
       var el = ptForm.elements['pt_' + f.k], val = v[f.k] != null ? v[f.k] : f.d;
       if (f.t === 'check') el.checked = !!val; else el.value = val;
     }); });
@@ -626,6 +643,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   function ptRead() {
     var c = {};
     PT.forEach(function (g) { g[1].forEach(function (f) {
+      if (f.t === 'sep') return;
       var el = ptForm.elements['pt_' + f.k];
       c[f.k] = f.t === 'check' ? el.checked : f.t === 'num' ? (el.value === '' ? f.d : Number(el.value)) : el.value;
     }); });
@@ -640,7 +658,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     var meters = c.gridUnit === 'm', org = meters ? c.origin : 'start';
     var gridStepPx = meters ? c.gridSizeM * r.density.pxPerM : c.gridSize, rulerStepPx = meters ? c.rulerStepM * r.density.pxPerM : c.rulerStep;
     // background
-    if (c.bg === 'gradient') { var g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, c.bgColor); g.addColorStop(1, c.bgColor2); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    if (c.bg === 'gradient') { var g = ctx.createLinearGradient(0, 0, c.gradDir === 'v' ? 0 : W, c.gradDir === 'h' ? 0 : H); g.addColorStop(0, c.gradStart); g.addColorStop(1, c.bgColor2); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
     else if (c.bg === 'bars') { ['#ffffff', '#ffff00', '#00ffff', '#00ff00', '#ff00ff', '#ff0000', '#0000ff', '#000000'].forEach(function (col, k, a) { ctx.fillStyle = col; ctx.fillRect(Math.round(W * k / a.length), 0, Math.round(W * (k + 1) / a.length) - Math.round(W * k / a.length), H); }); }
     else if (c.bg === 'checker') {
       var PAL = { dark: ['#101418', '#1d232b'], classic: ['#000000', '#ffffff'], gray: ['#3a3a3a', '#8a8a8a'], blue: ['#0b2a5b', '#1e5fb8'], amber: ['#3b2a00', '#f5b301'], green: ['#0a3d1e', '#2fbf71'], pro: ['#ff00ff', '#00ff00'], redcyan: ['#d62828', '#00c2c7'] };
@@ -822,8 +840,8 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       cv.toBlob(function (b) { download(b, baseName() + '_P' + j.n + '_r' + (j.row + 1) + 'c' + (j.col + 1) + '_' + w + 'x' + h + '.png'); setTimeout(next, 400); }, 'image/png');
     })();
   };
-  document.getElementById('pt-reset').onclick = function () { ptSet({}); renderPattern(); };
-  ptForm.addEventListener('input', renderPattern);
+  document.getElementById('pt-reset').onclick = function () { ptSet({}); ptVis(); renderPattern(); };
+  ptForm.addEventListener('input', function () { ptVis(); renderPattern(); });
 
 
   // ---------- preview zoom ----------
