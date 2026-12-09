@@ -158,6 +158,8 @@
         <label>Screen gain<input name="gain" type="number" step="0.1" min="0.1"></label>
       </details>
       <details class="grp" open><summary>Projector</summary>
+        <label>Aspect ratio<select id="pj-asp"></select></label>
+        <label>Resolution<select id="pj-res"></select></label>
         <label>Native width (px)<input name="rx" type="number" step="1" min="1"></label>
         <label>Native height (px)<input name="ry" type="number" step="1" min="1"></label>
         <label>Brightness (lm)<input name="lumens" type="number" step="100" min="1"></label>
@@ -432,6 +434,30 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       if (el.type === 'checkbox') el.checked = !!v[k]; else el.value = v[k];
     });
   }
+
+  // Projector presets: aspect ratio -> standard native resolutions.
+  var PRESETS = { '16:10': [['WXGA', 1280, 800], ['WXGA+', 1440, 900], ['WUXGA', 1920, 1200], ['WQXGA', 2560, 1600]],
+    '16:9': [['HD', 1280, 720], ['FHD', 1920, 1080], ['4K UHD', 3840, 2160]],
+    '4:3': [['XGA', 1024, 768], ['SXGA+', 1400, 1050], ['UXGA', 1600, 1200]],
+    '17:9': [['4K 4096', 4096, 2160]] };
+  var pjAsp = document.getElementById('pj-asp'), pjRes = document.getElementById('pj-res');
+  pjAsp.innerHTML = Object.keys(PRESETS).concat('Custom').map(function (a) { return '<option>' + a + '</option>'; }).join('');
+  function fillRes(a) {
+    pjRes.innerHTML = (PRESETS[a] || []).map(function (p, n) { return '<option value="' + n + '">' + p[0] + ' ' + p[1] + '×' + p[2] + '</option>'; }).join('') || '<option>Custom</option>';
+    pjRes.disabled = a === 'Custom';
+  }
+  function syncPreset() {
+    var w = Number(form.elements.rx.value), h = Number(form.elements.ry.value), hit = null;
+    Object.keys(PRESETS).forEach(function (a) { PRESETS[a].forEach(function (p, n) { if (p[1] === w && p[2] === h) hit = [a, n]; }); });
+    pjAsp.value = hit ? hit[0] : 'Custom'; fillRes(pjAsp.value); if (hit) pjRes.value = hit[1];
+  }
+  function applyPreset() {
+    var p = (PRESETS[pjAsp.value] || [])[Number(pjRes.value)]; if (!p) return;
+    form.elements.rx.value = p[1]; form.elements.ry.value = p[2]; form.elements.ry.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  pjAsp.onchange = function () { fillRes(pjAsp.value); pjRes.value = 0; applyPreset(); };
+  pjRes.onchange = applyPreset;
+  form.elements.rx.addEventListener('input', syncPreset); form.elements.ry.addEventListener('input', syncPreset);
   function read() {
     var i = {};
     Object.keys(DEFAULTS).forEach(function (k) {
@@ -446,8 +472,8 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   // Soft warning (safe to continue): thin blends are hard to hide.
   function blendWarn(i, r) {
     var out = [];
-    function chk(axis, n, px, pct) { if (n > 1 && (px < 256 || pct < 15)) out.push('Blend ' + axis + ' overlap is ' + px + ' px (' + pct.toFixed(1) + '%), under the 256 px / 15% guideline. Safe to continue, but the seam may be visible.'); }
-    chk('X', i.cols, i.overlapX, r.overlapPct.x); chk('Y', i.rows, i.overlapY, r.overlapPct.y);
+    function chk(axis, n, px) { if (n > 1 && px < 256) out.push('Blend ' + axis + ' overlap is ' + px + ' px, under the 256 px guideline. Safe to continue, but the seam may be visible.'); }
+    chk('X', i.cols, i.overlapX); chk('Y', i.rows, i.overlapY);
     return out;
   }
   function card(k, v, s, hero) { return '<div class="card' + (hero ? ' hero' : '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="s">' + (s || '') + '</div></div>'; }
@@ -1053,7 +1079,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     a.download = name.replace(/[^\w.-]+/g, '_') + '_resolume_advanced_output.xml';
     a.click(); URL.revokeObjectURL(a.href);
   };
-  load(); syncOverlap(); render();
+  load(); syncPreset(); syncOverlap(); render();
 })();
 </script>
 
