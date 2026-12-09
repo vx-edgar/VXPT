@@ -157,10 +157,12 @@
     #print-inputs { display: block !important; }
   }
   #pj-res, #pj-asp { font-size: 12px; }
-  .phead { display: none; }
+  .phead, .pdata { display: none; }
   @media print {
     .tb { display: none !important; }
     .phead { display: block; margin: 0 0 14px; }
+    .pdata { display: block; margin-top: 14px; font: 9px var(--mono); color: var(--muted); }
+    .pdata img { display: block; width: 60mm; max-width: 100%; margin-top: 3px; image-rendering: pixelated; }
     .phead .ph-kicker { font: 600 9px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
     .phead .ph-title { font: 700 24px system-ui, sans-serif; margin: 2px 0 8px; color: #000; }
     .phead .ph-meta { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 2px solid #000; border-bottom: 1px solid var(--line); }
@@ -182,8 +184,8 @@
   <h1><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="1.5" y="3.5" width="9" height="9" rx="1.5"/><path d="M10.5 6.5 14.5 4.5v7l-4-2"/></svg>VXPT</h1>
   <div class="actions">
     <button id="save" type="button">Save project</button>
-    <button id="open" type="button">Open project</button>
-    <input id="open-file" type="file" accept=".vxpt,.json,application/json" hidden>
+    <button id="open" type="button" title="Open a .vxpt file or a PDF exported from VXPT">Open project</button>
+    <input id="open-file" type="file" accept=".vxpt,.json,.pdf,application/json,application/pdf" hidden>
     <button id="copy" type="button">Copy handoff</button>
     <button id="xml" type="button" class="primary">Export Resolume XML</button>
     <button id="print" type="button">Print / PDF</button>
@@ -248,6 +250,7 @@
     <ul class="warnings" id="warnings"></ul>
     <div class="cards hero-row" id="cards"></div><div class="cards small-row" id="cards2"></div>
     <div id="print-inputs" style="display:none"></div>
+    <div id="print-data" class="pdata"><span>Project data · open this PDF in VXPT to restore the project</span><img id="print-data-img" alt=""></div>
     <h2>Front view</h2>
     <div class="views">
       <div class="view" id="front"></div>
@@ -1144,20 +1147,68 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   document.getElementById('print').onclick = function () { window.print(); };
   // Project file: every saved setting (calculator, test pattern, logo, title block) in one JSON file.
   var PKEYS = ['vxpt.inputs.v1', 'vxpt.pattern.v1', 'vxpt.logo.v1', 'vxpt.title.v1'];
+  function projectJson(skipLogo) {
+    var data = { vxpt: 1, saved: new Date().toISOString(), keys: {} };
+    PKEYS.forEach(function (k) { var v = localStorage.getItem(k); if (v != null && !(skipLogo && k === 'vxpt.logo.v1' && v.length > 150000)) data.keys[k] = v; });
+    return JSON.stringify(data);
+  }
+  function applyProject(d) {
+    if (!d || d.vxpt !== 1 || typeof d.keys !== 'object') throw new Error('not a VXPT project');
+    PKEYS.forEach(function (k) { localStorage.removeItem(k); if (typeof d.keys[k] === 'string') localStorage.setItem(k, d.keys[k]); });
+    location.reload();
+  }
   document.getElementById('save').onclick = function () {
     render(); // flush current values to storage first
-    var data = { vxpt: 1, saved: new Date().toISOString(), keys: {} };
-    PKEYS.forEach(function (k) { var v = localStorage.getItem(k); if (v != null) data.keys[k] = v; });
-    download(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), baseName() + '.vxpt');
+    download(new Blob([projectJson(false)], { type: 'application/json' }), baseName() + '.vxpt');
   };
+  // The printed report carries the project as a small lossless image (bytes as RGB pixels, magic 'VXPT1' + length).
+  // Browsers store it unchanged in the PDF, so Open project can read it back from the PDF.
+  var EMB_W = 240;
+  function updateEmbed() {
+    try {
+      var body = new TextEncoder().encode(projectJson(true)), n = 9 + body.length, rows = Math.ceil(n / 3 / EMB_W);
+      var cv = document.createElement('canvas'); cv.width = EMB_W; cv.height = rows;
+      var cx = cv.getContext('2d'), im = cx.createImageData(EMB_W, rows), raw = new Uint8Array(EMB_W * rows * 3);
+      raw.set([86, 88, 80, 84, 49, body.length >>> 24 & 255, body.length >>> 16 & 255, body.length >>> 8 & 255, body.length & 255]); raw.set(body, 9);
+      for (var p = 0, q = 0; p < EMB_W * rows; p++) { im.data[q++] = raw[p * 3]; im.data[q++] = raw[p * 3 + 1]; im.data[q++] = raw[p * 3 + 2]; im.data[q++] = 255; }
+      cx.putImageData(im, 0, 0); document.getElementById('print-data-img').src = cv.toDataURL('image/png');
+    } catch (e) {}
+  }
+  var embT; document.addEventListener('input', function () { clearTimeout(embT); embT = setTimeout(updateEmbed, 300); });
+  window.addEventListener('beforeprint', updateEmbed);
+  setTimeout(updateEmbed, 400);
+  function readPdfProject(buf) {
+    var u8 = new Uint8Array(buf), txt = new TextDecoder('latin1').decode(u8), pos = 0, chain = Promise.resolve(null);
+    function inflate(bytes) { var ds = new DecompressionStream('deflate'), w = ds.writable.getWriter(); w.write(bytes); w.close(); return new Response(ds.readable).arrayBuffer().then(function (a) { return new Uint8Array(a); }); }
+    var cands = [];
+    for (;;) {
+      var si = txt.indexOf('stream', pos); if (si < 0) break;
+      var ei = txt.indexOf('endstream', si + 6); if (ei < 0) break; pos = ei + 9;
+      if (txt.slice(si - 3, si) === 'end') continue;
+      var o = txt.lastIndexOf('obj', si), dict = txt.slice(o, si);
+      if (dict.indexOf('/Image') < 0 || dict.indexOf('/FlateDecode') < 0) continue;
+      var st = si + 6; if (u8[st] === 13) st++; if (u8[st] === 10) st++;
+      var en = ei; if (u8[en - 1] === 10) en--; if (u8[en - 1] === 13) en--;
+      cands.push(u8.subarray(st, en));
+    }
+    cands.forEach(function (c) {
+      chain = chain.then(function (found) {
+        if (found) return found;
+        return inflate(c).then(function (d) {
+          if (d.length < 9 || d[0] !== 86 || d[1] !== 88 || d[2] !== 80 || d[3] !== 84 || d[4] !== 49) return null;
+          var len = d[5] * 16777216 + (d[6] << 16) + (d[7] << 8) + d[8];
+          return JSON.parse(new TextDecoder().decode(d.subarray(9, 9 + len)));
+        }).catch(function () { return null; });
+      });
+    });
+    return chain.then(function (d) { if (!d) throw new Error('no project data in this PDF'); return d; });
+  }
   document.getElementById('open').onclick = function () { document.getElementById('open-file').click(); };
   document.getElementById('open-file').onchange = function (e) {
     var file = e.target.files[0]; e.target.value = ''; if (!file) return;
-    file.text().then(function (t) {
-      var d = JSON.parse(t); if (!d || d.vxpt !== 1 || typeof d.keys !== 'object') throw new Error('not a VXPT project');
-      PKEYS.forEach(function (k) { localStorage.removeItem(k); if (typeof d.keys[k] === 'string') localStorage.setItem(k, d.keys[k]); });
-      location.reload();
-    }).catch(function () { alert('That file is not a VXPT project.'); });
+    var isPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+    (isPdf ? file.arrayBuffer().then(readPdfProject) : file.text().then(JSON.parse)).then(applyProject)
+      .catch(function () { alert(isPdf ? 'No VXPT project data found in that PDF. It must be a report exported from VXPT.' : 'That file is not a VXPT project.'); });
   };
   document.getElementById('reset').onclick = function () { localStorage.removeItem(KEY); load(); syncOverlap(); render(); };
   document.getElementById('copy').onclick = function (e) {
