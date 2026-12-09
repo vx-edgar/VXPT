@@ -47,6 +47,10 @@
   th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); }
   th { color: var(--muted); font-weight: 500; font-size: 12px; }
   .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  .report h3 { margin: 14px 0 6px; font-size: 13px; color: var(--accent); }
+  .report td.num, .report th.num { text-align: right; }
+  .report .total td { font-weight: 600; border-top: 2px solid var(--line); }
+  .report .muted { color: var(--muted); }
   footer { color: var(--muted); font-size: 12px; margin-top: 18px; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } .views { grid-template-columns: 1fr; } }
   @media print {
@@ -102,6 +106,8 @@
     <ul class="warnings" id="warnings"></ul>
     <div id="print-inputs" style="display:none"></div>
     <div class="cards" id="cards"></div>
+    <h2>Content report</h2>
+    <div class="view report" id="report"></div>
     <h2>Front view</h2>
     <div class="views">
       <div class="view" id="front"></div>
@@ -189,6 +195,7 @@ var VXPT = (function () {
       density: { pxPerM: rho, pxPerFt: rho * FT, pitchMm: pitch, blendDistM: pitch / 1000 / Math.tan(Math.PI / 180 / 60) },
       canvas: { w: X.canvas, h: Y.canvas, aspect: X.canvas / Y.canvas },
       overlapM: { x: fx * wp, y: fy * hp },
+      overlapPct: { x: fx * 100, y: fy * 100 }, // % of the projector raster (as it lands on screen)
       x: X, y: Y,
       cover: { w: coverW, h: coverH },
       spill: 1 - (i.screenW * i.screenH) / (coverW * coverH),
@@ -239,7 +246,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     try { localStorage.setItem(KEY, JSON.stringify(i)); } catch (e) {}
     var r = VXPT.compute(i); last = { i: i, r: r };
     document.getElementById('warnings').innerHTML = r.errors.concat(r.warnings).map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('');
-    if (r.errors.length) { ['cards', 'front', 'top', 'slices'].forEach(function (id) { document.getElementById(id).innerHTML = ''; }); return; }
+    if (r.errors.length) { ['cards', 'front', 'top', 'slices', 'report'].forEach(function (id) { document.getElementById(id).innerHTML = ''; }); return; }
 
     var tr = r.throw.trNeeded ? 'TR ' + f(r.throw.trNeeded, 2) + ' at ' + f(i.throwD, 2) + ' m' : 'set a distance to get TR';
     document.getElementById('cards').innerHTML =
@@ -253,7 +260,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       card('Light spilled off screen', f(r.spill * 100, 1) + '%', 'cropped raster') +
       card('Full-raster alternative', r.colsNoCrop + ' columns', 'to fill the height with no crop');
 
-    drawFront(i, r); drawTop(i, r); slices(i, r);
+    drawFront(i, r); drawTop(i, r); report(i, r); slices(i, r);
     document.getElementById('print-inputs').innerHTML = '<p>Screen ' + i.screenW + ' × ' + i.screenH + ' m, gain ' + i.gain + ' · Projector ' + i.rx + ' × ' + i.ry + (i.portrait ? ' (portrait)' : '') + ', ' + i.lumens + ' lm, k ' + i.derate + ', TR ' + i.trMin + '–' + i.trMax + ' · ' + i.cols + ' × ' + i.rows + ' array, overlap ' + i.overlapX + '/' + i.overlapY + ' px</p>';
   }
 
@@ -262,7 +269,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     var pad = 0.04 * Math.max(r.cover.w, i.screenW);
     var x0 = Math.min(0, (i.screenW - r.cover.w) / 2) - pad, y0 = Math.min(0, (i.screenH - r.cover.h) / 2) - pad;
     var vw = Math.max(i.screenW, r.cover.w) + 2 * pad, vh = Math.max(i.screenH, r.cover.h) + 2 * pad;
-    var sx = (i.screenW - r.cover.w) / 2, sy = (i.screenH - r.cover.h) / 2, k = 0, s = '', fs = Math.min(vh * 0.06, vw * 0.03);
+    var sx = (i.screenW - r.cover.w) / 2, sy = (i.screenH - r.cover.h) / 2, k = 0, s = '', fs = Math.min(vh * 0.09, vw * 0.03);
     var stepX = r.image.w - r.overlapM.x, stepY = r.image.h - r.overlapM.y;
     for (var row = 0; row < i.rows; row++) for (var col = 0; col < i.cols; col++, k++) {
       var c = COLORS[k % COLORS.length];
@@ -287,6 +294,35 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     }
     s += '<text x="' + w / 2 + '" y="' + (d + pad * 0.9) + '" fill="var(--muted)" font-size="' + vw * 0.045 + '" text-anchor="middle">Top view · ' + f(d, 2) + ' m throw</text>';
     document.getElementById('top').innerHTML = '<svg viewBox="' + (-pad) + ' ' + (-pad) + ' ' + vw + ' ' + vh + '" role="img" aria-label="Top view of projector positions and throw">' + s + '</svg>';
+  }
+
+  function report(i, r) {
+    var k = 0, rows = '', n = i.cols, m = i.rows, px = function (v) { return f(v, 0); };
+    for (var row = 0; row < m; row++) for (var col = 0; col < n; col++, k++) {
+      var tx = r.x.tiles[col], ty = r.y.tiles[row];
+      var ovl = function (has, o, dim) { return has ? px(o) + ' px · ' + f(o / dim * 100, 1) + '%' : '<span class="muted">none</span>'; };
+      rows += '<tr><td><span class="swatch" style="background:' + COLORS[k % COLORS.length] + '"></span>P' + (k + 1) + '</td>' +
+        '<td class="num"><b>' + px(tx.used) + ' × ' + px(ty.used) + '</b></td>' +
+        '<td class="num">' + px(r.raster.rx) + ' × ' + px(r.raster.ry) + '</td>' +
+        '<td class="num">' + px(r.raster.rx - tx.used) + ' × ' + px(r.raster.ry - ty.used) + '</td>' +
+        '<td class="num">' + ovl(col > 0, i.overlapX, r.raster.rx) + '</td><td class="num">' + ovl(col < n - 1, i.overlapX, r.raster.rx) + '</td>' +
+        '<td class="num">' + ovl(row > 0, i.overlapY, r.raster.ry) + '</td><td class="num">' + ovl(row < m - 1, i.overlapY, r.raster.ry) + '</td></tr>';
+    }
+    var seams = '';
+    for (var c = 1; c < n; c++) seams += '<tr><td>Column ' + c + ' | ' + (c + 1) + '</td><td class="num">' + px(i.overlapX) + ' px</td><td class="num">' + f(r.overlapPct.x, 1) + '%</td><td class="num">' + f(r.overlapM.x, 3) + ' m</td><td class="num">' + f(r.overlapM.x / VXPT.FT, 2) + ' ft</td></tr>';
+    for (var q = 1; q < m; q++) seams += '<tr><td>Row ' + q + ' | ' + (q + 1) + '</td><td class="num">' + px(i.overlapY) + ' px</td><td class="num">' + f(r.overlapPct.y, 1) + '%</td><td class="num">' + f(r.overlapM.y, 3) + ' m</td><td class="num">' + f(r.overlapM.y / VXPT.FT, 2) + ' ft</td></tr>';
+    if (!seams) seams = '<tr><td colspan="5" class="muted">Single projector, no blend seams.</td></tr>';
+    document.getElementById('report').innerHTML =
+      '<h3>1. Content to deliver (one file per projector)</h3>' +
+      '<table><thead><tr><th>Projector</th><th class="num">Content resolution (px)</th><th class="num">Projector raster (px)</th><th class="num">Masked off screen (px)</th>' +
+      '<th class="num">Overlap left</th><th class="num">Overlap right</th><th class="num">Overlap top</th><th class="num">Overlap bottom</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<h3>2. Blend seams</h3><table><thead><tr><th>Seam</th><th class="num">Overlap (px)</th><th class="num">% of projector raster</th><th class="num">Physical (m)</th><th class="num">Physical (ft)</th></tr></thead><tbody>' + seams + '</tbody></table>' +
+      '<h3>3. Full canvas</h3><table><tbody>' +
+      '<tr><td>Canvas resolution</td><td class="num"><b>' + px(r.canvas.w) + ' × ' + px(r.canvas.h) + ' px</b></td></tr>' +
+      '<tr><td>Pixel density</td><td class="num">' + f(r.density.pxPerM, 1) + ' px/m · ' + f(r.density.pxPerFt, 1) + ' px/ft</td></tr>' +
+      '<tr><td>Physical size</td><td class="num">' + f(i.screenW, 2) + ' × ' + f(i.screenH, 2) + ' m · ' + ft(i.screenW) + ' × ' + ft(i.screenH) + '</td></tr>' +
+      '</tbody></table>' +
+      '<p class="hint">Content resolution is the part of each projector\'s raster that lands on the screen. Overlap % is relative to the projector raster on that axis. Masked pixels fall off the screen and should be black.</p>';
   }
 
   function slices(i, r) {
