@@ -59,7 +59,7 @@
   input:focus, select:focus { border-color: var(--accent); outline: none; }
   .hint { color: var(--muted); font-size: 11px; margin: 4px 0 0; }
   .sep { margin: 10px 0 2px; padding-top: 8px; border-top: 1px dashed var(--line); color: var(--muted); font: 700 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
-  section.out { padding: 14px 18px 90px; overflow-y: auto; background-image: linear-gradient(var(--gridline) 1px, transparent 1px), linear-gradient(90deg, var(--gridline) 1px, transparent 1px); background-size: 24px 24px; }
+  section.out { padding: 14px 18px 90px; overflow-y: auto; }
   .warnings { margin: 0 0 12px; padding: 0; list-style: none; }
   .warnings li { background: var(--warn-bg); border: 2px solid var(--warn); color: var(--warn-fg); border-radius: 8px; padding: 7px 11px; margin-bottom: 6px; font-weight: 600; animation: warnflash 1s ease-in-out infinite; }
   @keyframes warnflash {
@@ -113,6 +113,18 @@
   .report .total td { font-weight: 600; border-top: 2px solid var(--line); }
   .report tr.hl td { background: var(--hl-bg); color: var(--hl-fg); font-size: 17px; font-weight: 700; border-top: 1px solid var(--hl); border-bottom: 1px solid var(--hl); }
   .report .muted { color: var(--muted); }
+  /* Same compact language as the top strips for everything below. */
+  h2 { margin: 14px 0 5px; font-size: 10px; letter-spacing: .1em; }
+  .views { gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .views .view { border: 0; border-radius: 0; background: none; box-shadow: none; padding: 8px 10px; }
+  .views .view + .view { border-left: 1px solid var(--line); }
+  .view { border-radius: 6px; box-shadow: none; padding: 4px 10px 6px; }
+  .views .view { padding: 8px 10px; }
+  th, td { padding: 4px 10px; }
+  th { font: 600 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+  .report h3 { margin: 10px 0 3px; color: var(--muted); font-size: 10px; letter-spacing: .1em; }
+  .report tr.hl td { background: none; color: var(--hl-fg); font-size: 15px; font-weight: 600; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .report .total td { border-top: 1px solid var(--text); }
   [hidden] { display: none !important; }
   #pt-view { overflow: auto; max-height: calc(100vh - 270px); background: #000; border-radius: 8px; border: 1px solid var(--line); box-shadow: var(--shadow); }
   #pt-wrap canvas { width: 100%; height: auto; display: block; max-width: none; background: #000; image-rendering: auto; }
