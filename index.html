@@ -507,7 +507,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
         : card('Throw ratio', r.throw.hasLens ? f(i.trMin, 2) + '–' + f(i.trMax, 2) : '—', r.throw.hasLens ? 'lens range · enter a distance for the exact ratio' : 'enter a throw distance', true)) +
       card('Throw distance', i.throwD > 0 ? f(i.throwD, 2) + ' m' : r.throw.hasLens ? f(r.throw.min, 2) + '–' + f(r.throw.max, 2) + ' m' : '—',
         i.throwD > 0 ? ft(i.throwD) + (r.throw.hasLens ? ' · lens reaches ' + f(r.throw.min, 1) + '–' + f(r.throw.max, 1) + ' m' : '') : r.throw.hasLens ? 'reach of the lens range' : 'lens to screen', true) +
-      card('Brightness', f(r.brightness.ftl, 1) + ' ft-L', f(r.brightness.nits, 0) + ' nits · ' + f(r.brightness.lux, 0) + ' lux', true);
+      card('Brightness', f(r.brightness.lux, 0) + ' lux', f(r.brightness.ftl, 1) + ' ft-L · ' + f(r.brightness.nits, 0) + ' nits', true);
     document.getElementById('cards2').innerHTML =
       card('Pixel pitch', f(r.density.pitchMm, 2) + ' mm', 'pixels blend beyond ' + f(r.density.blendDistM, 1) + ' m') +
       card('Image per projector', f(r.image.w, 2) + ' × ' + f(r.image.h, 2) + ' m', ft(r.image.w) + ' × ' + ft(r.image.h)) +
