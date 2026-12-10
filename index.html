@@ -736,10 +736,12 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       { k: 'checkColorA', t: 'color', l: 'Color A', d: '#202020', show: ['bg', 'checker'], and: ['checkStyle', 'custom'] },
       { k: 'checkColorB', t: 'color', l: 'Color B', d: '#e0e0e0', show: ['bg', 'checker'], and: ['checkStyle', 'custom'] },
       { k: 'checkMatch', t: 'select', l: 'Square size', d: 'grid', o: [['grid', 'Grid spacing'], ['ruler', 'Ruler step'], ['custom', 'Custom']], show: ['bg', 'checker'] },
-      { k: 'checkCell', t: 'num', l: 'Square (px)', d: 100, min: 4, show: ['bg', 'checker'], and: ['checkMatch', 'custom'] },
+      { k: 'checkCell', t: 'num', l: 'Square (px)', d: 100, min: 4, step: 1, show: ['bg', 'checker'], and: ['checkMatch', 'custom'], and2: ['gridUnit', 'px'] },
+      { k: 'checkCellM', t: 'num', l: 'Square (m)', d: 1, min: 1, step: 1, show: ['bg', 'checker'], and: ['checkMatch', 'custom'], and2: ['gridUnit', 'm'] },
       { t: 'sep', l: 'Overlay' },
       { k: 'checker', t: 'check', l: 'Checker overlay', d: false },
-      { k: 'checkSize', t: 'num', l: 'Square (px)', d: 64, min: 1, show: ['checker', true] },
+      { k: 'checkSize', t: 'num', l: 'Square (px)', d: 64, min: 1, step: 1, show: ['checker', true], and: ['gridUnit', 'px'] },
+      { k: 'checkSizeM', t: 'num', l: 'Square (m)', d: 1, min: 1, step: 1, show: ['checker', true], and: ['gridUnit', 'm'] },
       { k: 'checkColor', t: 'color', l: 'Color', d: '#ffffff', show: ['checker', true] },
       { k: 'checkAlpha', t: 'num', l: 'Opacity (%)', d: 8, min: 0, max: 100, show: ['checker', true] }]],
     ['Rulers and text', [
@@ -834,7 +836,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     var val = function (k) { var e = els['pt_' + k]; return e.type === 'checkbox' ? e.checked : e.value; };
     PT.forEach(function (g) { g[1].forEach(function (f) {
       if (!f.show) return;
-      var ok = val(f.show[0]) === f.show[1] && (!f.and || val(f.and[0]) === f.and[1]);
+      var ok = val(f.show[0]) === f.show[1] && (!f.and || val(f.and[0]) === f.and[1]) && (!f.and2 || val(f.and2[0]) === f.and2[1]);
       var lab = ptForm.querySelector('label[data-k="' + f.k + '"]'); if (lab) lab.hidden = !ok;
     }); });
   }
@@ -869,7 +871,8 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     else if (c.bg === 'checker') {
       var PAL = { dark: ['#101418', '#1d232b'], classic: ['#000000', '#ffffff'], gray: ['#3a3a3a', '#8a8a8a'], blue: ['#0b2a5b', '#1e5fb8'], amber: ['#3b2a00', '#f5b301'], green: ['#0a3d1e', '#2fbf71'], pro: ['#ff00ff', '#00ff00'], redcyan: ['#d62828', '#00c2c7'] };
       var pal = c.checkStyle === 'custom' ? [c.checkColorA, c.checkColorB] : PAL[c.checkStyle] || PAL.dark;
-      var cell = c.checkMatch === 'ruler' ? rulerStepPx : c.checkMatch === 'custom' ? c.checkCell : gridStepPx;
+      // whole squares in the active unit: integer px, or integer meters
+      var cell = c.checkMatch === 'ruler' ? rulerStepPx : c.checkMatch === 'custom' ? (meters ? Math.max(1, Math.round(c.checkCellM)) * r.density.pxPerM : Math.max(4, Math.round(c.checkCell))) : gridStepPx;
       // Squares count from the same zero point as the grid, so grid lines fall on square edges.
       var checker = function (x0, y0, w, h) {
         ctx.fillStyle = pal[0]; ctx.fillRect(x0, y0, w, h);
@@ -890,8 +893,9 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     }
     else { ctx.fillStyle = c.bgColor; ctx.fillRect(0, 0, W, H); }
     if (c.checker) {
+      var cs = meters ? Math.max(1, Math.round(c.checkSizeM)) * r.density.pxPerM : Math.max(1, Math.round(c.checkSize));
       ctx.fillStyle = rgba(c.checkColor, c.checkAlpha);
-      for (var y = 0, ry = 0; y < H; y += c.checkSize, ry++) for (var x = (ry % 2) * c.checkSize; x < W; x += 2 * c.checkSize) ctx.fillRect(x, y, Math.min(c.checkSize, W - x), Math.min(c.checkSize, H - y));
+      for (var y = 0, ry = 0; y < H; y += cs, ry++) for (var x = (ry % 2) * cs; x < W; x += 2 * cs) ctx.fillRect(Math.round(x), Math.round(y), Math.round(Math.min(x + cs, W)) - Math.round(x), Math.round(Math.min(y + cs, H)) - Math.round(y));
     }
     var tiles = [], k = 0;
     for (var row = 0; row < i.rows; row++) for (var col = 0; col < i.cols; col++, k++) tiles.push({ n: k + 1, tx: r.x.tiles[col], ty: r.y.tiles[row], row: row, col: col });
