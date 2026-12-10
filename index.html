@@ -193,6 +193,30 @@
     #print-inputs { margin: 8px 0 0; font: 11px var(--mono); color: #333; }
   }
 </style>
+
+<style id="type">
+/* Typography from the Booth redesign: condensed DIN-style numerals (Bahnschrift on Windows, DIN Alternate on Mac), sentence-case labels. */
+:root { --num: "Bahnschrift", "DIN Alternate", "DIN 2014", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; --mono: var(--num); }
+body { font-size: 13.5px; letter-spacing: .005em; }
+header h1 { font: 600 17px var(--num); letter-spacing: .02em; }
+button { font-size: 12.5px; }
+details.grp > summary { font: 600 13px system-ui, sans-serif; padding: 8px 0 4px; }
+label { font-size: 12.5px; }
+input, select { font: 500 13px var(--num); }
+.hint { font-size: 11.5px; line-height: 1.45; }
+.sep { text-transform: none; letter-spacing: 0; font: 600 12px system-ui, sans-serif; }
+.cards .card .k { text-transform: none !important; letter-spacing: 0 !important; font: 500 12.5px system-ui, sans-serif !important; color: var(--muted) !important; }
+.cards.hero-row .card .v { font: 600 clamp(18px, 13cqw, 34px)/1.05 var(--num) !important; letter-spacing: -.01em; margin-top: 6px; }
+.cards.hero-row .card .s { font: 400 12.5px var(--num); }
+.cards.small-row .card .v { font: 500 15px var(--num) !important; }
+.cards.small-row .card .s { font: 12px var(--num); }
+h2 { font: 600 13px system-ui, sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--text) !important; }
+th { font: 500 11.5px system-ui, sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; }
+td { font-family: var(--num); font-size: 13px; }
+.report h3 { text-transform: none !important; letter-spacing: 0 !important; font: 600 12.5px system-ui, sans-serif !important; }
+footer { font-size: 11.5px; }
+.pt-preset { font-weight: 600; }
+</style>
 </head>
 <body>
 <header>
@@ -662,7 +686,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       s += '<polygon points="' + px + ',' + d + ' ' + a + ',0 ' + b + ',0" fill="' + c + '" fill-opacity="0.12" stroke="' + c + '" stroke-width="' + 1.25 * u + '"/>';
       s += '<rect x="' + (px - 4 * u) + '" y="' + (d - 3 * u) + '" width="' + 8 * u + '" height="' + 6 * u + '" fill="' + c + '"/>';
     }
-    document.getElementById('top-title').textContent = 'TOP VIEW · ' + f(d, 2) + ' m throw';
+    document.getElementById('top-title').textContent = 'Top view · ' + f(d, 2) + ' m throw';
     document.getElementById('top').innerHTML = '<svg style="width:' + svgPx('top') + 'px;max-width:100%;margin:0 auto" viewBox="' + (-pad) + ' ' + (-pad) + ' ' + vw + ' ' + vh + '" role="img" aria-label="Top view of projector positions and throw">' + s + '</svg>';
   }
 
