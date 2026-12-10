@@ -740,8 +740,6 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       { k: 'checkCellM', t: 'num', l: 'Square (m)', d: 1, min: 1, step: 1, show: ['bg', 'checker'], and: ['checkMatch', 'custom'], and2: ['gridUnit', 'm'] },
       { t: 'sep', l: 'Overlay' },
       { k: 'checker', t: 'check', l: 'Checker overlay', d: false },
-      { k: 'checkSize', t: 'num', l: 'Square (px)', d: 64, min: 1, step: 1, show: ['checker', true], and: ['gridUnit', 'px'] },
-      { k: 'checkSizeM', t: 'num', l: 'Square (m)', d: 1, min: 1, step: 1, show: ['checker', true], and: ['gridUnit', 'm'] },
       { k: 'checkColor', t: 'color', l: 'Color', d: '#ffffff', show: ['checker', true] },
       { k: 'checkAlpha', t: 'num', l: 'Opacity (%)', d: 8, min: 0, max: 100, show: ['checker', true] }]],
     ['Rulers and text', [
@@ -864,6 +862,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     var fs = (c.textSize > 0 ? c.textSize : Math.max(11, Math.min(51, Math.round(H / 35)))) * (c.textScale || 100) / 100; // auto size: 0.8x of the earlier H/28
     ctx.clearRect(0, 0, W, H);
     var meters = c.gridUnit === 'm', org = meters ? c.origin : 'start';
+    var tiles0 = function () { var a = []; for (var ry = 0; ry < i.rows; ry++) for (var cx = 0; cx < i.cols; cx++) { var X = r.x.tiles[cx], Y = r.y.tiles[ry]; a.push([X.canvasFrom, Y.canvasFrom, X.canvasTo - X.canvasFrom + 1, Y.canvasTo - Y.canvasFrom + 1]); } return a; };
     var gridStepPx = meters ? c.gridSizeM * r.density.pxPerM : c.gridSize, rulerStepPx = meters ? c.rulerStepM * r.density.pxPerM : c.rulerStep;
     // background
     if (c.bg === 'gradient') { var g = ctx.createLinearGradient(0, 0, c.gradDir === 'v' ? 0 : W, c.gradDir === 'h' ? 0 : H); g.addColorStop(0, c.gradStart); g.addColorStop(1, c.bgColor2); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
@@ -893,16 +892,21 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     }
     else { ctx.fillStyle = c.bgColor; ctx.fillRect(0, 0, W, H); }
     if (c.checker) {
-      var cs = meters ? Math.max(1, Math.round(c.checkSizeM)) * r.density.pxPerM : Math.max(1, Math.round(c.checkSize));
+      // overlay squares are always the grid spacing, from the grid zero point and over the same area, so they match the grid
+      var cs = gridStepPx;
       ctx.fillStyle = rgba(c.checkColor, c.checkAlpha);
-      // same zero point as the grid, so overlay squares line up with grid lines in px and in meters
-      var oxs = org === 'center' ? W / 2 : org === 'end' ? W : 0, oys = org === 'center' ? H / 2 : org === 'end' ? H : 0;
-      for (var iy = Math.floor(-oys / cs); iy * cs + oys < H; iy++) for (var ix = Math.floor(-oxs / cs); ix * cs + oxs < W; ix++) {
-        if (((ix + iy) % 2 + 2) % 2 === 0) continue;
-        var xa = Math.max(0, Math.round(oxs + ix * cs)), xb = Math.min(W, Math.round(oxs + (ix + 1) * cs)), ya = Math.max(0, Math.round(oys + iy * cs)), yb = Math.min(H, Math.round(oys + (iy + 1) * cs));
-        ctx.fillRect(xa, ya, xb - xa, yb - ya);
-      }
+      var ovl = function (x0, y0, w, h) {
+        if (!(cs >= 1)) return;
+        var oxs = org === 'center' ? w / 2 : org === 'end' ? w : 0, oys = org === 'center' ? h / 2 : org === 'end' ? h : 0;
+        for (var iy = Math.floor(-oys / cs); iy * cs + oys < h; iy++) for (var ix = Math.floor(-oxs / cs); ix * cs + oxs < w; ix++) {
+          if (((ix + iy) % 2 + 2) % 2 === 0) continue;
+          var xa = Math.max(0, Math.round(oxs + ix * cs)), xb = Math.min(w, Math.round(oxs + (ix + 1) * cs)), ya = Math.max(0, Math.round(oys + iy * cs)), yb = Math.min(h, Math.round(oys + (iy + 1) * cs));
+          ctx.fillRect(x0 + xa, y0 + ya, xb - xa, yb - ya);
+        }
+      };
+      if (c.gridScope === 'projector') tiles0().forEach(function (t) { ovl(t[0], t[1], t[2], t[3]); }); else ovl(0, 0, W, H);
     }
+
     var tiles = [], k = 0;
     for (var row = 0; row < i.rows; row++) for (var col = 0; col < i.cols; col++, k++) tiles.push({ n: k + 1, tx: r.x.tiles[col], ty: r.y.tiles[row], row: row, col: col });
     var fmtN = function (v) { return String(Number(v.toFixed(2))); };
