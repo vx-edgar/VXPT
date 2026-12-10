@@ -765,6 +765,8 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     ['Shapes', [
       { k: 'center', t: 'check', l: 'Center crosshair', d: true },
       { k: 'circleMode', t: 'select', l: 'Circle', d: 'canvas', o: [['off', 'Off'], ['canvas', 'Whole canvas'], ['projector', 'Each projector'], ['both', 'Both']] },
+      { k: 'smallCircles', t: 'check', l: 'Small circles (corners + edges)', d: false },
+      { k: 'smallCirclePct', t: 'num', l: 'Small circle size (% of projector height)', d: 15, min: 2, max: 50, show: ['smallCircles', true] },
       { k: 'diag', t: 'check', l: 'Corner diagonals', d: true },
       { k: 'shapeColor', t: 'color', l: 'Color', d: '#f5b301' },
       { k: 'shapeWidth', t: 'num', l: 'Line width (px)', d: 3, min: 1 },
@@ -1025,6 +1027,11 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     var circ = function (x0, y0, w, h) { ctx.beginPath(); ctx.arc(x0 + w / 2, y0 + h / 2, Math.max(1, Math.min(w, h) / 2 - sw), 0, 2 * Math.PI); ctx.stroke(); };
     if (c.circleMode === 'canvas' || c.circleMode === 'both') circ(0, 0, W, H);
     if (c.circleMode === 'projector' || c.circleMode === 'both') tiles.forEach(function (t) { circ(t.tx.canvasFrom, t.ty.canvasFrom, t.tx.canvasTo - t.tx.canvasFrom + 1, t.ty.canvasTo - t.ty.canvasFrom + 1); });
+    // small circles: 4 corners + 4 edge midpoints of each projector, for linearity / aspect checks
+    if (c.smallCircles) tiles.forEach(function (t) {
+      var x0 = t.tx.canvasFrom, y0 = t.ty.canvasFrom, w = t.tx.canvasTo - x0 + 1, h = t.ty.canvasTo - y0 + 1, d = Math.min(w, h) * c.smallCirclePct / 100, m = d * 0.6;
+      [[m, m], [w / 2, m], [w - m, m], [m, h / 2], [w - m, h / 2], [m, h - m], [w / 2, h - m], [w - m, h - m]].forEach(function (p) { ctx.beginPath(); ctx.arc(x0 + p[0], y0 + p[1], Math.max(1, d / 2 - sw / 2), 0, 2 * Math.PI); ctx.stroke(); });
+    });
     if (c.diag) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, H); ctx.moveTo(W, 0); ctx.lineTo(0, H); ctx.stroke(); }
     if (c.safe) { var sx = W * (1 - c.safePct / 100) / 2, sy = H * (1 - c.safePct / 100) / 2; ctx.setLineDash([sw * 4, sw * 3]); ctx.strokeRect(sx, sy, W - 2 * sx, H - 2 * sy); ctx.setLineDash([]); }
     if (c.border) { ctx.fillStyle = c.borderColor; var bw = c.borderWidth; ctx.fillRect(0, 0, W, bw); ctx.fillRect(0, H - bw, W, bw); ctx.fillRect(0, 0, bw, H); ctx.fillRect(W - bw, 0, bw, H); }
@@ -1152,12 +1159,12 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     runJobs(jobs);
   };
   // Presets: changes from the defaults. OFF clears every overlay, so a preset shows only what that job needs.
-  var OFF = { ruler: false, info: false, grid: false, center: false, circleMode: 'off', diag: false, safe: false, checker: false, conv: false, focus: false, border: false, tiles: false, tileLabels: false, coords: false, coordsCenter: false, blend: false, blendLabels: false };
+  var OFF = { smallCircles: false, ruler: false, info: false, grid: false, center: false, circleMode: 'off', diag: false, safe: false, checker: false, conv: false, focus: false, border: false, tiles: false, tileLabels: false, coords: false, coordsCenter: false, blend: false, blendLabels: false };
   var flat = function (col) { return Object.assign({}, OFF, { bg: 'solid', bgColor: col }); };
   var PT_PRESETS = {
     full: {},
     blend: Object.assign({}, OFF, { grid: true, gridLabels: false, gridAlpha: 70, center: true, border: true, tiles: true, blend: true, blendLabels: true }),
-    geo: Object.assign({}, OFF, { grid: true, gridLabels: false, gridAlpha: 80, center: true, circleMode: 'both', diag: true, border: true, tiles: true }),
+    geo: Object.assign({}, OFF, { grid: true, gridLabels: false, gridAlpha: 80, center: true, circleMode: 'both', smallCircles: true, diag: true, border: true, tiles: true }),
     focus: Object.assign({}, OFF, { focus: true, tiles: true, tileLabels: true }),
     conv: Object.assign({}, OFF, { conv: true, convColor: '#ffffff' }),
     map: Object.assign({}, OFF, { ruler: true, info: true, border: true, tiles: true, tileLabels: true, coords: true, coordsCenter: true, blend: true, blendLabels: true }),
