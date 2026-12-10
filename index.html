@@ -766,6 +766,12 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       { k: 'shapeWidth', t: 'num', l: 'Line width (px)', d: 3, min: 1 },
       { k: 'safe', t: 'check', l: 'Safe area frame', d: false },
       { k: 'safePct', t: 'num', l: 'Safe area (%)', d: 90, min: 1, max: 100 }]],
+    ['Focus + convergence', [
+      { k: 'conv', t: 'check', l: 'Convergence crosshatch', d: false },
+      { k: 'convStep', t: 'num', l: 'Crosshatch step (px)', d: 64, min: 8, step: 1, show: ['conv', true] },
+      { k: 'convColor', t: 'color', l: 'Crosshatch color', d: '#ffffff', show: ['conv', true] },
+      { k: 'focus', t: 'check', l: 'Focus targets (center + corners)', d: false },
+      { k: 'focusSize', t: 'num', l: 'Focus target size (px, 0 = auto)', d: 0, min: 0, step: 1, show: ['focus', true] }]],
     ['Borders', [
       { k: 'border', t: 'check', l: 'Overall border', d: true },
       { k: 'borderWidth', t: 'num', l: 'Overall border thickness (px)', d: 4, min: 1, show: ['border', true] },
@@ -778,7 +784,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       { k: 'coordsCenter', t: 'check', l: 'Center coordinates', d: true },
       { k: 'blend', t: 'check', l: 'Blend overlap bands', d: true },
       { k: 'blendLabels', t: 'check', l: 'Blend band labels', d: true },
-      { k: 'blendColor', t: 'color', l: 'Band color', d: '#fff82e' },
+      { k: 'blendColor', t: 'color', l: 'Band color', d: '#5cf066' },
       { k: 'blendAlpha', t: 'num', l: 'Band opacity (%)', d: 35, min: 0, max: 100 }]],
     ['Logo', [
       { k: 'logoScope', t: 'select', l: 'Place on', d: 'canvas', o: [['canvas', 'Whole canvas'], ['projector', 'Each projector'], ['both', 'Both']] },
@@ -946,6 +952,29 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       if (c.gridScope === 'projector') tiles.forEach(function (t) { grid(t.tx.canvasFrom, t.ty.canvasFrom, t.tx.canvasTo - t.tx.canvasFrom + 1, t.ty.canvasTo - t.ty.canvasFrom + 1); });
       else grid(0, 0, W, H);
     }
+    var focusS = function (w, h) { var S = c.focusSize > 0 ? Math.round(c.focusSize) : Math.max(32, Math.round(Math.min(w, h) * 0.1)); return S - S % 4; };
+    // convergence: 1 px crosshatch per projector, from its own top-left, so every line lands on one device pixel
+    if (c.conv) tiles.forEach(function (t) {
+      var x0 = t.tx.canvasFrom, y0 = t.ty.canvasFrom, x1 = t.tx.canvasTo, y1 = t.ty.canvasTo, st = Math.max(8, Math.round(c.convStep));
+      ctx.fillStyle = c.convColor;
+      for (var x = x0; x <= x1; x += st) ctx.fillRect(x, y0, 1, y1 - y0 + 1);
+      for (var y = y0; y <= y1; y += st) ctx.fillRect(x0, y, x1 - x0 + 1, 1);
+      ctx.fillRect(x1, y0, 1, y1 - y0 + 1); ctx.fillRect(x0, y1, x1 - x0 + 1, 1);
+    });
+    // focus: quadrant targets (1 px vertical, 1 px horizontal, 1 px checker, 2 px vertical) at center and near each corner
+    if (c.focus) {
+      var pat = function (pw, ph, on) { var cv = document.createElement('canvas'); cv.width = pw; cv.height = ph; var g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, pw, ph); g.fillStyle = '#fff'; on.forEach(function (q) { g.fillRect(q[0], q[1], 1, 1); }); return ctx.createPattern(cv, 'repeat'); };
+      var pats = [pat(2, 1, [[0, 0]]), pat(1, 2, [[0, 0]]), pat(2, 2, [[0, 0], [1, 1]]), pat(4, 1, [[0, 0], [1, 0]])];
+      tiles.forEach(function (t) {
+        var x0 = t.tx.canvasFrom, y0 = t.ty.canvasFrom, w = t.tx.canvasTo - x0 + 1, h = t.ty.canvasTo - y0 + 1;
+        var S = focusS(w, h), q = S / 2;
+        [[0.5, 0.5], [0.2, 0.25], [0.8, 0.25], [0.2, 0.75], [0.8, 0.75]].forEach(function (p) {
+          var tx = Math.round(x0 + w * p[0] - q), ty = Math.round(y0 + h * p[1] - q); tx -= tx % 4; ty -= ty % 2; // align to the pattern period
+          ctx.fillStyle = '#fff'; ctx.fillRect(tx - 2, ty - 2, S + 4, S + 4);
+          [[0, 0], [q, 0], [0, q], [q, q]].forEach(function (o, n) { ctx.fillStyle = pats[n]; ctx.fillRect(tx + o[0], ty + o[1], q, q); });
+        });
+      });
+    }
     // projector zones
     if (c.blend) {
       ctx.fillStyle = rgba(c.blendColor, c.blendAlpha); ctx.font = '600 ' + fs + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -982,6 +1011,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       if (!c.coordsCenter) { ctx.restore(); return; }
       ctx.fillStyle = c.shapeColor; ctx.fillRect(cx - d * 4, cy - d / 2, d * 8, d); ctx.fillRect(cx - d / 2, cy - d * 4, d, d * 8);
       var lb = logoBelow(t), ly = lb !== null ? lb + fs * 0.8 : cy + (c.info && Math.abs(cx - W / 2) < fs * 8 && Math.abs(cy - H / 2) < fs * 4 ? fs * 3.6 : Math.max(d * 4.8, fs * 0.6));
+      if (c.focus && lb === null) ly = Math.max(ly, cy + focusS(w, h) / 2 + fs * 0.5); // clear the center focus target
       box('CENTER ' + pt(Math.round(cx), Math.round(cy)), cx, ly, 'center');
       ctx.restore();
     });
