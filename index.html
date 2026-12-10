@@ -282,7 +282,7 @@
 </main>
 <main id="tab-pattern" hidden>
   <aside><label class="pt-preset">Preset<select id="pt-preset">
-    <optgroup label="Line-up"><option value="full">Full line-up</option><option value="blend">Blend alignment</option><option value="geo">Geometry / warp</option><option value="focus">Focus</option><option value="conv">Convergence</option><option value="map">Content pixel map</option></optgroup>
+    <optgroup label="Line-up"><option value="std">Standard (default)</option><option value="full">Full line-up</option><option value="blend">Blend alignment</option><option value="geo">Geometry / warp</option><option value="focus">Focus</option><option value="conv">Convergence</option><option value="map">Content pixel map</option></optgroup>
     <optgroup label="Flat fields"><option value="black">Black (black level, blend floor)</option><option value="white">White 100% (brightness, hot spots)</option><option value="grey">Grey 50% (uniformity)</option><option value="red">Red 100%</option><option value="green">Green 100%</option><option value="blue">Blue 100%</option></optgroup>
     <option value="" hidden>Custom</option></select></label><form id="pt-form" autocomplete="off"></form></aside>
   <section class="out" id="pt-wrap">
@@ -727,11 +727,11 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   var PT_KEY = 'vxpt.pattern.v1';
   var PT = [
     ['Background', [
-      { k: 'bg', t: 'select', l: 'Type', d: 'solid', o: [['solid', 'Solid'], ['gradient', 'Gradient'], ['bars', 'Color bars'], ['checker', 'Checkerboard']] },
+      { k: 'bg', t: 'select', l: 'Type', d: 'gradient', o: [['solid', 'Solid'], ['gradient', 'Gradient'], ['bars', 'Color bars'], ['checker', 'Checkerboard']] },
       { k: 'bgColor', t: 'color', l: 'Color', d: '#000000', show: ['bg', 'solid'] },
       { k: 'gradStart', t: 'color', l: 'Start color', d: '#101418', show: ['bg', 'gradient'] },
       { k: 'bgColor2', t: 'color', l: 'End color', d: '#2a3a52', show: ['bg', 'gradient'] },
-      { k: 'gradDir', t: 'select', l: 'Direction', d: 'h', o: [['h', 'Horizontal'], ['v', 'Vertical'], ['d', 'Diagonal']], show: ['bg', 'gradient'] },
+      { k: 'gradDir', t: 'select', l: 'Direction', d: 'v', o: [['h', 'Horizontal'], ['v', 'Vertical'], ['d', 'Diagonal']], show: ['bg', 'gradient'] },
       { k: 'checkStyle', t: 'select', l: 'Style', d: 'dark', o: [['dark', 'Dark'], ['classic', 'Black / white'], ['gray', 'Gray'], ['blue', 'Blue'], ['amber', 'Amber'], ['green', 'Green'], ['pro', 'Magenta / green'], ['redcyan', 'Red / cyan'], ['custom', 'Custom']], show: ['bg', 'checker'] },
       { k: 'checkColorA', t: 'color', l: 'Color A', d: '#202020', show: ['bg', 'checker'], and: ['checkStyle', 'custom'] },
       { k: 'checkColorB', t: 'color', l: 'Color B', d: '#e0e0e0', show: ['bg', 'checker'], and: ['checkStyle', 'custom'] },
@@ -752,7 +752,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       { k: 'title', t: 'text', l: 'Title', d: 'VXPT test pattern' }]],
     ['Grid', [
       { k: 'grid', t: 'check', l: 'Grid', d: true },
-      { k: 'gridUnit', t: 'select', l: 'Units (grid + ruler)', d: 'px', o: [['px', 'Pixels'], ['m', 'Meters']] },
+      { k: 'gridUnit', t: 'select', l: 'Units (grid + ruler)', d: 'm', o: [['px', 'Pixels'], ['m', 'Meters']] },
       { k: 'origin', t: 'select', l: 'Zero point (meters)', d: 'center', o: [['center', 'Center'], ['start', 'Left / top edge'], ['end', 'Right / bottom edge']] },
       { k: 'gridScope', t: 'select', l: 'Grid applies to', d: 'canvas', o: [['canvas', 'Whole canvas'], ['projector', 'Each projector']] },
       { k: 'gridLabels', t: 'check', l: 'Label major lines', d: true },
@@ -765,9 +765,9 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     ['Shapes', [
       { k: 'center', t: 'check', l: 'Center crosshair', d: true },
       { k: 'circleMode', t: 'select', l: 'Circle', d: 'canvas', o: [['off', 'Off'], ['canvas', 'Whole canvas'], ['projector', 'Each projector'], ['both', 'Both']] },
-      { k: 'smallCircles', t: 'check', l: 'Small corner circles', d: false },
+      { k: 'smallCircles', t: 'check', l: 'Small corner circles', d: true },
       { k: 'smallCircleScope', t: 'select', l: 'Small circles on', d: 'canvas', o: [['canvas', 'Whole canvas'], ['projector', 'Each projector']], show: ['smallCircles', true] },
-      { k: 'smallCirclePct', t: 'num', l: 'Small circle size (% of height)', d: 20, min: 2, max: 50, show: ['smallCircles', true] },
+      { k: 'smallCirclePct', t: 'num', l: 'Small circle size (% of height)', d: 36, min: 2, max: 50, show: ['smallCircles', true] },
       { k: 'diag', t: 'check', l: 'Corner diagonals', d: true },
       { k: 'shapeColor', t: 'color', l: 'Color', d: '#f5b301' },
       { k: 'shapeWidth', t: 'num', l: 'Line width (px)', d: 3, min: 1 },
@@ -780,7 +780,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       { k: 'focus', t: 'check', l: 'Focus targets (center + corners)', d: false },
       { k: 'focusSize', t: 'num', l: 'Focus target size (px, 0 = auto)', d: 0, min: 0, step: 1, show: ['focus', true] }]],
     ['Borders', [
-      { k: 'border', t: 'check', l: 'Overall border', d: true },
+      { k: 'border', t: 'check', l: 'Overall border', d: false },
       { k: 'borderWidth', t: 'num', l: 'Overall border thickness (px)', d: 4, min: 1, show: ['border', true] },
       { k: 'borderColor', t: 'color', l: 'Overall border color', d: '#ffffff', show: ['border', true] },
       { k: 'tileWidth', t: 'num', l: 'Projector border thickness (px)', d: 4, min: 1 }]],
@@ -795,8 +795,8 @@ if (typeof module !== 'undefined') module.exports = VXPT;
       { k: 'blendAlpha', t: 'num', l: 'Band opacity (%)', d: 35, min: 0, max: 100 }]],
     ['Logo', [
       { k: 'logoScope', t: 'select', l: 'Place on', d: 'canvas', o: [['canvas', 'Whole canvas'], ['projector', 'Each projector'], ['both', 'Both']] },
-      { k: 'logoPos', t: 'select', l: 'Position', d: 'tc', o: [['tl', 'Top left'], ['tc', 'Top center'], ['tr', 'Top right'], ['ml', 'Middle left'], ['mc', 'Center'], ['mr', 'Middle right'], ['bl', 'Bottom left'], ['bc', 'Bottom center'], ['br', 'Bottom right']] },
-      { k: 'logoSize', t: 'num', l: 'Width (% of area)', d: 20, min: 1, max: 100 },
+      { k: 'logoPos', t: 'select', l: 'Position', d: 'mc', o: [['tl', 'Top left'], ['tc', 'Top center'], ['tr', 'Top right'], ['ml', 'Middle left'], ['mc', 'Center'], ['mr', 'Middle right'], ['bl', 'Bottom left'], ['bc', 'Bottom center'], ['br', 'Bottom right']] },
+      { k: 'logoSize', t: 'num', l: 'Width (% of area)', d: 12, min: 1, max: 100 },
       { k: 'logoOpacity', t: 'num', l: 'Opacity (%)', d: 100, min: 0, max: 100 },
       { k: 'logoMargin', t: 'num', l: 'Margin (px)', d: 40, min: 0 },
       { k: 'logoAvoid', t: 'check', l: 'Keep out of blend bands', d: true }]]
@@ -1174,10 +1174,11 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     runJobs(jobs);
   };
   // Presets: changes from the defaults. OFF clears every overlay, so a preset shows only what that job needs.
-  var OFF = { smallCircles: false, ruler: false, info: false, grid: false, center: false, circleMode: 'off', diag: false, safe: false, checker: false, conv: false, focus: false, border: false, tiles: false, tileLabels: false, coords: false, coordsCenter: false, blend: false, blendLabels: false };
+  var OFF = { bg: 'solid', smallCircles: false, ruler: false, info: false, grid: false, center: false, circleMode: 'off', diag: false, safe: false, checker: false, conv: false, focus: false, border: false, tiles: false, tileLabels: false, coords: false, coordsCenter: false, blend: false, blendLabels: false };
   var flat = function (col) { return Object.assign({}, OFF, { bg: 'solid', bgColor: col }); };
   var PT_PRESETS = {
-    full: {},
+    std: {},
+    full: { bg: 'solid', gridUnit: 'px', smallCircles: false, border: true, logoPos: 'tc', logoSize: 20 },
     blend: Object.assign({}, OFF, { grid: true, gridLabels: false, gridAlpha: 70, center: true, border: true, tiles: true, blend: true, blendLabels: true }),
     geo: Object.assign({}, OFF, { grid: true, gridLabels: false, gridAlpha: 80, center: true, circleMode: 'both', smallCircles: true, diag: true, border: true, tiles: true }),
     focus: Object.assign({}, OFF, { focus: true, tiles: true, tileLabels: true }),
@@ -1188,7 +1189,7 @@ if (typeof module !== 'undefined') module.exports = VXPT;
   var ptPreset = document.getElementById('pt-preset');
   if (localStorage.getItem(PT_KEY)) ptPreset.value = ''; // saved settings may differ from any preset
   ptPreset.onchange = function () { ptSet(PT_PRESETS[ptPreset.value] || {}); ptVis(); renderPattern(); };
-  document.getElementById('pt-reset').onclick = function () { ptSet({}); ptPreset.value = 'full'; ptVis(); renderPattern(); };
+  document.getElementById('pt-reset').onclick = function () { ptSet({}); ptPreset.value = 'std'; ptVis(); renderPattern(); };
   ptForm.addEventListener('input', function () { ptPreset.value = ''; ptVis(); renderPattern(); });
 
 
