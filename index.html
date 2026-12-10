@@ -895,7 +895,13 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     if (c.checker) {
       var cs = meters ? Math.max(1, Math.round(c.checkSizeM)) * r.density.pxPerM : Math.max(1, Math.round(c.checkSize));
       ctx.fillStyle = rgba(c.checkColor, c.checkAlpha);
-      for (var y = 0, ry = 0; y < H; y += cs, ry++) for (var x = (ry % 2) * cs; x < W; x += 2 * cs) ctx.fillRect(Math.round(x), Math.round(y), Math.round(Math.min(x + cs, W)) - Math.round(x), Math.round(Math.min(y + cs, H)) - Math.round(y));
+      // same zero point as the grid, so overlay squares line up with grid lines in px and in meters
+      var oxs = org === 'center' ? W / 2 : org === 'end' ? W : 0, oys = org === 'center' ? H / 2 : org === 'end' ? H : 0;
+      for (var iy = Math.floor(-oys / cs); iy * cs + oys < H; iy++) for (var ix = Math.floor(-oxs / cs); ix * cs + oxs < W; ix++) {
+        if (((ix + iy) % 2 + 2) % 2 === 0) continue;
+        var xa = Math.max(0, Math.round(oxs + ix * cs)), xb = Math.min(W, Math.round(oxs + (ix + 1) * cs)), ya = Math.max(0, Math.round(oys + iy * cs)), yb = Math.min(H, Math.round(oys + (iy + 1) * cs));
+        ctx.fillRect(xa, ya, xb - xa, yb - ya);
+      }
     }
     var tiles = [], k = 0;
     for (var row = 0; row < i.rows; row++) for (var col = 0; col < i.cols; col++, k++) tiles.push({ n: k + 1, tx: r.x.tiles[col], ty: r.y.tiles[row], row: row, col: col });
