@@ -217,6 +217,77 @@ td { font-family: var(--num); font-size: 13px; }
 footer { font-size: 11.5px; }
 .pt-preset { font-weight: 600; }
 </style>
+<style id="linear">
+/* Linear-style look (option A, chosen 2026-12-10). Screen only: print keeps its own white report styles. */
+@media screen {
+:root, html[data-theme=dark] {
+  --canvas:#010102; --s1:#0f1011; --s2:#141516; --s3:#18191a; --s4:#191a1b;
+  --hair:#23252a; --hair2:#34343a; --hair3:#3e3e44;
+  --ink:#f7f8f8; --ink-m:#d0d6e0; --ink-s:#8a8f98; --ink-t:#62666d;
+  --primary:#5e6ad2; --primary-h:#828fff; --focus:#5e69d1;
+  --bg:var(--canvas); --side:var(--canvas); --panel:var(--s1); --line:var(--hair); --text:var(--ink); --muted:var(--ink-s); --inp:var(--s1);
+  --btn:var(--s1); --btn-h:var(--s2); --pill-on:var(--s2); --pill-on-fg:var(--ink); --accent:var(--primary); --accent-fg:#fff;
+  --hl:var(--ink); --hl-fg:var(--ink); --hl-bg:var(--s2); --shadow:none; --gridline:transparent;
+  --ff:"Inter","SF Pro Display",-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono","Geist Mono",ui-monospace,"SF Mono",Menlo,monospace; --num:var(--ff);
+  color-scheme: dark;
+}
+body { font: 400 14px/1.5 var(--ff); letter-spacing:-.05px; }
+header { height:56px; background:var(--canvas); border-bottom:1px solid var(--hair); }
+header h1 { font:600 16px var(--ff); letter-spacing:-.2px; }
+header h1 svg { color:var(--primary); }
+button { border-radius:8px; padding:8px 14px; font:500 14px/1.2 var(--ff); background:var(--s1); border:1px solid var(--hair); color:var(--ink); }
+button:hover { background:var(--s2); }
+button.primary { background:var(--primary); border-color:transparent; color:#fff; }
+button.primary:hover { background:var(--primary-h); }
+button:focus-visible, input:focus, select:focus { outline:2px solid rgba(94,105,209,.5) !important; outline-offset:1px; border-color:var(--hair2) !important; }
+nav.tabs { background:var(--canvas); border-bottom:1px solid var(--hair); }
+nav.tabs button[role=tab] { border-radius:9999px; padding:6px 14px; border:0; }
+nav.tabs button[aria-selected=true] { background:var(--s2); color:var(--ink); }
+nav.tabs button[aria-selected=false] { background:transparent; color:var(--ink-s); }
+aside { background:var(--canvas); border-right:1px solid var(--hair); }
+details.grp { border-bottom:1px solid var(--hair); }
+details.axis { border-left:0; padding-left:0; margin-left:0; }
+details.grp > summary { font:500 14px var(--ff); letter-spacing:-.1px; color:var(--ink); }
+label { color:var(--ink-s); font:400 13px var(--ff); }
+input, select { background:var(--s1); border:1px solid var(--hair); border-radius:8px; color:var(--ink); font:400 13px var(--ff); padding:6px 10px; }
+.hint, footer { color:var(--ink-t); font-size:12px; }
+.sep, .pt-preset { text-transform:none; letter-spacing:0; font:500 13px var(--ff); color:var(--ink-m); }
+h2 { font:500 15px var(--ff) !important; letter-spacing:-.2px !important; text-transform:none !important; color:var(--ink) !important; }
+.view { background:var(--s1); border:1px solid var(--hair); border-radius:16px; padding:16px; box-shadow:inset 0 1px 0 rgba(255,255,255,.04); }
+th { font:500 12px var(--ff) !important; letter-spacing:0 !important; text-transform:none !important; color:var(--ink-s); border-bottom-color:var(--hair) !important; }
+td { font:400 13px var(--ff); border-bottom-color:var(--hair) !important; font-variant-numeric:tabular-nums; }
+.report h3 { font:500 14px var(--ff) !important; letter-spacing:-.1px !important; text-transform:none !important; color:var(--ink) !important; }
+.report tr.hl td { background:var(--s2); color:var(--ink); }
+.cards .card .k { font:400 12px var(--ff) !important; letter-spacing:0 !important; text-transform:none !important; color:var(--ink-s) !important; }
+.cards .card .s { font:400 12px var(--ff) !important; color:var(--ink-t); }
+.cards .card .v { font-variant-numeric:tabular-nums; color:var(--ink) !important; }
+.menu-list { background:var(--s3); border:1px solid var(--hair2); border-radius:12px; box-shadow:none; }
+#pt-view { border-radius:16px; border-color:var(--hair); }
+.bar .info { font:400 13px var(--ff); color:var(--ink-s); }
+
+/* A: canonical. One surface-1 panel for all readouts, key values as headline type */
+.cards.hero-row { background:var(--s1); border:1px solid var(--hair); border-radius:12px 12px 0 0; }
+.cards.small-row { background:var(--canvas); border:1px solid var(--hair); border-top:0; border-radius:0 0 12px 12px; }
+.cards.hero-row .card, .cards.small-row .card { border-left-color:var(--hair) !important; padding:16px 20px; }
+.cards.hero-row .card .v { font:600 clamp(18px,11cqw,28px)/1.2 var(--ff) !important; letter-spacing:-.6px; margin-top:8px; }
+.cards.small-row .card .v { font:500 15px var(--ff) !important; letter-spacing:-.1px; }
+
+html[data-theme=light] {
+  --canvas:#ffffff; --s1:#f5f6f6; --s2:#eceef0; --s3:#e6e8ea; --s4:#e1e3e5;
+  --hair:#e1e3e6; --hair2:#cfd2d6; --hair3:#bfc3c8;
+  --ink:#08090a; --ink-m:#2b2f35; --ink-s:#62666d; --ink-t:#8a8f98;
+  --primary:#5e6ad2; --primary-h:#4c58c4; --focus:#5e69d1;
+  --bg:var(--canvas); --side:var(--canvas); --panel:var(--s1); --line:var(--hair); --text:var(--ink); --muted:var(--ink-s); --inp:#fff;
+  --btn:var(--s1); --btn-h:var(--s2); --pill-on:var(--s2); --pill-on-fg:var(--ink); --accent:var(--primary); --accent-fg:#fff;
+  --hl:var(--ink); --hl-fg:var(--ink); --hl-bg:var(--s2); --shadow:none; --gridline:transparent;
+  --ff:"Inter","SF Pro Display",-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono","Geist Mono",ui-monospace,"SF Mono",Menlo,monospace; --num:var(--ff);
+  color-scheme: light;
+}
+html[data-theme=light] .view { box-shadow:none; }
+}
+</style>
 </head>
 <body>
 <header>
