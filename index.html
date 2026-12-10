@@ -765,8 +765,9 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     ['Shapes', [
       { k: 'center', t: 'check', l: 'Center crosshair', d: true },
       { k: 'circleMode', t: 'select', l: 'Circle', d: 'canvas', o: [['off', 'Off'], ['canvas', 'Whole canvas'], ['projector', 'Each projector'], ['both', 'Both']] },
-      { k: 'smallCircles', t: 'check', l: 'Small circles (corners + edges)', d: false },
-      { k: 'smallCirclePct', t: 'num', l: 'Small circle size (% of projector height)', d: 15, min: 2, max: 50, show: ['smallCircles', true] },
+      { k: 'smallCircles', t: 'check', l: 'Small corner circles', d: false },
+      { k: 'smallCircleScope', t: 'select', l: 'Small circles on', d: 'canvas', o: [['canvas', 'Whole canvas'], ['projector', 'Each projector']], show: ['smallCircles', true] },
+      { k: 'smallCirclePct', t: 'num', l: 'Small circle size (% of height)', d: 20, min: 2, max: 50, show: ['smallCircles', true] },
       { k: 'diag', t: 'check', l: 'Corner diagonals', d: true },
       { k: 'shapeColor', t: 'color', l: 'Color', d: '#f5b301' },
       { k: 'shapeWidth', t: 'num', l: 'Line width (px)', d: 3, min: 1 },
@@ -1027,10 +1028,10 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     var circ = function (x0, y0, w, h) { ctx.beginPath(); ctx.arc(x0 + w / 2, y0 + h / 2, Math.max(1, Math.min(w, h) / 2 - sw), 0, 2 * Math.PI); ctx.stroke(); };
     if (c.circleMode === 'canvas' || c.circleMode === 'both') circ(0, 0, W, H);
     if (c.circleMode === 'projector' || c.circleMode === 'both') tiles.forEach(function (t) { circ(t.tx.canvasFrom, t.ty.canvasFrom, t.tx.canvasTo - t.tx.canvasFrom + 1, t.ty.canvasTo - t.ty.canvasFrom + 1); });
-    // small circles: 4 corners + 4 edge midpoints of each projector, for linearity / aspect checks
-    if (c.smallCircles) tiles.forEach(function (t) {
-      var x0 = t.tx.canvasFrom, y0 = t.ty.canvasFrom, w = t.tx.canvasTo - x0 + 1, h = t.ty.canvasTo - y0 + 1, d = Math.min(w, h) * c.smallCirclePct / 100, m = d * 0.6;
-      [[m, m], [w / 2, m], [w - m, m], [m, h / 2], [w - m, h / 2], [m, h - m], [w / 2, h - m], [w - m, h - m]].forEach(function (p) { ctx.beginPath(); ctx.arc(x0 + p[0], y0 + p[1], Math.max(1, d / 2 - sw / 2), 0, 2 * Math.PI); ctx.stroke(); });
+    // small circles: the 4 corners of the whole canvas or of each projector, for linearity / aspect checks
+    if (c.smallCircles) (c.smallCircleScope === 'projector' ? tiles.map(function (t) { return [t.tx.canvasFrom, t.ty.canvasFrom, t.tx.canvasTo - t.tx.canvasFrom + 1, t.ty.canvasTo - t.ty.canvasFrom + 1]; }) : [[0, 0, W, H]]).forEach(function (a) {
+      var x0 = a[0], y0 = a[1], w = a[2], h = a[3], d = Math.min(w, h) * c.smallCirclePct / 100, m = d * 0.6;
+      [[m, m], [w - m, m], [m, h - m], [w - m, h - m]].forEach(function (p) { ctx.beginPath(); ctx.arc(x0 + p[0], y0 + p[1], Math.max(1, d / 2 - sw / 2), 0, 2 * Math.PI); ctx.stroke(); });
     });
     if (c.diag) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, H); ctx.moveTo(W, 0); ctx.lineTo(0, H); ctx.stroke(); }
     if (c.safe) { var sx = W * (1 - c.safePct / 100) / 2, sy = H * (1 - c.safePct / 100) / 2; ctx.setLineDash([sw * 4, sw * 3]); ctx.strokeRect(sx, sy, W - 2 * sx, H - 2 * sy); ctx.setLineDash([]); }
