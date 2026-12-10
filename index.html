@@ -58,6 +58,7 @@
   details.grp > summary::before { content: '\25B8'; display: inline-block; width: 1.2em; color: var(--muted); transition: transform .1s; }
   details.grp[open] > summary::before { transform: rotate(90deg); }
   details.grp > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pt-preset { margin: 10px 0 6px; padding-bottom: 10px; border-bottom: 1px solid var(--line); color: var(--text); font-weight: 600; grid-template-columns: 70px 1fr !important; }
   label { display: grid; grid-template-columns: 1fr 132px; align-items: center; gap: 8px; margin: 5px 0; color: var(--muted); font-size: 12px; }
   input, select { width: 100%; background: var(--inp); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; font: inherit; font-family: var(--mono); font-size: 12px; text-align: right; }
   input[type=checkbox] { width: auto; justify-self: end; accent-color: var(--accent); }
@@ -280,7 +281,10 @@
   </section>
 </main>
 <main id="tab-pattern" hidden>
-  <aside><form id="pt-form" autocomplete="off"></form></aside>
+  <aside><label class="pt-preset">Preset<select id="pt-preset">
+    <optgroup label="Line-up"><option value="full">Full line-up</option><option value="blend">Blend alignment</option><option value="geo">Geometry / warp</option><option value="focus">Focus</option><option value="conv">Convergence</option><option value="map">Content pixel map</option></optgroup>
+    <optgroup label="Flat fields"><option value="black">Black (black level, blend floor)</option><option value="white">White 100% (brightness, hot spots)</option><option value="grey">Grey 50% (uniformity)</option><option value="red">Red 100%</option><option value="green">Green 100%</option><option value="blue">Blue 100%</option></optgroup>
+    <option value="" hidden>Custom</option></select></label><form id="pt-form" autocomplete="off"></form></aside>
   <section class="out" id="pt-wrap">
     <ul class="warnings" id="pt-warnings"></ul>
     <div class="bar">
@@ -1147,8 +1151,23 @@ if (typeof module !== 'undefined') module.exports = VXPT;
     }
     runJobs(jobs);
   };
-  document.getElementById('pt-reset').onclick = function () { ptSet({}); ptVis(); renderPattern(); };
-  ptForm.addEventListener('input', function () { ptVis(); renderPattern(); });
+  // Presets: changes from the defaults. OFF clears every overlay, so a preset shows only what that job needs.
+  var OFF = { ruler: false, info: false, grid: false, center: false, circleMode: 'off', diag: false, safe: false, checker: false, conv: false, focus: false, border: false, tiles: false, tileLabels: false, coords: false, coordsCenter: false, blend: false, blendLabels: false };
+  var flat = function (col) { return Object.assign({}, OFF, { bg: 'solid', bgColor: col }); };
+  var PT_PRESETS = {
+    full: {},
+    blend: Object.assign({}, OFF, { grid: true, gridLabels: false, gridAlpha: 70, center: true, border: true, tiles: true, blend: true, blendLabels: true }),
+    geo: Object.assign({}, OFF, { grid: true, gridLabels: false, gridAlpha: 80, center: true, circleMode: 'both', diag: true, border: true, tiles: true }),
+    focus: Object.assign({}, OFF, { focus: true, tiles: true, tileLabels: true }),
+    conv: Object.assign({}, OFF, { conv: true, convColor: '#ffffff' }),
+    map: Object.assign({}, OFF, { ruler: true, info: true, border: true, tiles: true, tileLabels: true, coords: true, coordsCenter: true, blend: true, blendLabels: true }),
+    black: flat('#000000'), white: flat('#ffffff'), grey: flat('#808080'), red: flat('#ff0000'), green: flat('#00ff00'), blue: flat('#0000ff')
+  };
+  var ptPreset = document.getElementById('pt-preset');
+  if (localStorage.getItem(PT_KEY)) ptPreset.value = ''; // saved settings may differ from any preset
+  ptPreset.onchange = function () { ptSet(PT_PRESETS[ptPreset.value] || {}); ptVis(); renderPattern(); };
+  document.getElementById('pt-reset').onclick = function () { ptSet({}); ptPreset.value = 'full'; ptVis(); renderPattern(); };
+  ptForm.addEventListener('input', function () { ptPreset.value = ''; ptVis(); renderPattern(); });
 
 
   // ---------- preview zoom ----------
