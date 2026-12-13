@@ -288,6 +288,34 @@ html[data-theme=light] {
 html[data-theme=light] .view { box-shadow:none; }
 }
 </style>
+<style id="techdark">
+/* Technical dark look (option 2, chosen 2026-12-13); light = neutral dimmed white with blue key values. Screen only. */
+@media screen {:root, html[data-theme=dark] {
+ --canvas:#16181b; --s1:#1e2125; --s2:#262a2f; --s3:#2e3338; --s4:#2e3338; --hair:#30353b; --hair2:#454b52; --hair3:#454b52;
+ --ink:#e8e6e1; --ink-m:#c4c7cb; --ink-s:#8c939b; --ink-t:#646b73; --primary:#3d7eff; --primary-h:#6197ff; --focus:#3d7eff;
+ --bg:var(--canvas); --side:var(--canvas); --panel:var(--s1); --line:var(--hair); --text:var(--ink); --muted:var(--ink-s); --inp:var(--s1);
+ --btn:var(--s1); --btn-h:var(--s2); --pill-on:var(--s2); --pill-on-fg:var(--ink); --accent:var(--primary); --accent-fg:#fff;
+ --hl:#f5b301; --hl-fg:#f5b301; --hl-bg:var(--s2); --ff:"Inter","Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif; --num:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",system-ui,sans-serif; --mono:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",system-ui,sans-serif; color-scheme:dark; }
+.cards.hero-row .card .v { color:var(--hl-fg) !important; font-family:var(--num) !important; }
+td, input, select { font-family:var(--num); }
+
+aside{background:#1a1c20}
+.cards.hero-row{background:#1e2125 !important;border:1px solid #30353b !important;border-radius:10px 10px 0 0 !important}
+.cards.small-row{background:#191b1f !important;border:1px solid #30353b !important;border-top:0 !important;border-radius:0 0 10px 10px !important}
+
+.cards.hero-row .card .v{font-size:clamp(18px,13cqw,32px) !important;font-weight:600 !important;letter-spacing:0}
+.view{border-radius:10px !important}
+html[data-theme=light] {
+ --canvas:#f0f0f0; --s1:#f7f7f7; --s2:#ececec; --s3:#e4e4e4; --s4:#e4e4e4; --hair:#d6d6d6; --hair2:#c4c4c4; --hair3:#c4c4c4;
+ --ink:#161616; --ink-m:#333; --ink-s:#666; --ink-t:#8a8a8a; --primary:#2f5fe0; --primary-h:#2550c4; --focus:#2f5fe0;
+ --bg:var(--canvas); --side:var(--canvas); --panel:var(--s1); --line:var(--hair); --text:var(--ink); --muted:var(--ink-s); --inp:#fbfbfb;
+ --btn:#e4e4e4; --btn-h:#d8d8d8; --pill-on:#dcdcdc; --pill-on-fg:var(--ink); --accent:var(--primary); --accent-fg:#fff;
+ --hl:#2f5fe0; --hl-fg:#2f5fe0; --hl-bg:rgba(47,95,224,.10); color-scheme:light; }
+html[data-theme=light] aside { background:var(--canvas); }
+html[data-theme=light] .cards.hero-row { background:var(--s1) !important; border-color:var(--hair) !important; }
+html[data-theme=light] .cards.small-row { background:var(--canvas) !important; border-color:var(--hair) !important; }
+}
+</style>
 </head>
 <body>
 <header>
